@@ -822,8 +822,10 @@ class ClassFilter(TestCase):
     def setUp(self):
         self.ssc = Subject.objects.create(track=Track.objects.create(name="SSC", slug="ssc"), name="SSC Math")
         self.hsc = Subject.objects.create(track=Track.objects.create(name="HSC", slug="hsc"), name="HSC Math")
+        self.c7 = Subject.objects.create(track=Track.objects.create(name="Class 7", slug="c7"), name="Class 7 Math")
         mcq(self.ssc, 1)
         mcq(self.hsc, 2)
+        mcq(self.c7, 3)
         self.user = User.objects.create_user("stu", "s@example.com", "pw12345678")
         self.client.force_login(self.user)
 
@@ -843,7 +845,12 @@ class ClassFilter(TestCase):
         Profile.objects.filter(user=self.user).update(level="ssc")
         self.assertEqual(self.names(self.client.get(reverse("exam_home"))), {"SSC Math"})
 
+    def test_class_7_student_sees_only_class_7(self):
+        Profile.objects.filter(user=self.user).update(level="c7")
+        self.assertEqual(self.names(self.client.get(reverse("exam_home"))), {"Class 7 Math"})
+
     def test_no_class_shows_everything(self):
-        self.assertEqual(self.names(self.client.get(reverse("exam_home"))), {"SSC Math", "HSC Math"})
+        everything = {"SSC Math", "HSC Math", "Class 7 Math"}
+        self.assertEqual(self.names(self.client.get(reverse("exam_home"))), everything)
         self.client.logout()
-        self.assertEqual(self.names(self.client.get(reverse("exam_build"))), {"SSC Math", "HSC Math"})
+        self.assertEqual(self.names(self.client.get(reverse("exam_build"))), everything)

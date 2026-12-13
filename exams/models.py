@@ -208,10 +208,15 @@ class Profile(models.Model):
         """Bank tabs this student sees: university/job institutions only matter after school."""
         return ("subject", "institution") if self.level in ("", "hsc") else ("subject",)
 
+    # The academic track each class studies (Dakhil follows SSC, Alim follows HSC).
+    OWN_TRACK = {"c6": "c6", "c7": "c7", "c8": "c8", "ssc": "ssc", "dakhil": "ssc", "hsc": "hsc", "alim": "hsc"}
+
     @property
     def bank_tracks_excluded(self):
-        """Tracks hidden from the subject bank: an SSC/Dakhil student does not see HSC, and an HSC/Alim student does not see SSC."""
-        return {"ssc": ["hsc"], "dakhil": ["hsc"], "hsc": ["ssc"], "alim": ["ssc"]}.get(self.level, [])
+        """Academic tracks hidden from the subject bank: a student sees only their own class's track
+        (an SSC student does not see HSC or Class 7 content, and so on). Nothing is hidden for an unset class."""
+        own = self.OWN_TRACK.get(self.level)
+        return [t for t in sorted(set(self.OWN_TRACK.values())) if t != own] if own else []
 
     def __str__(self):
         return f"Profile of {self.user}"
