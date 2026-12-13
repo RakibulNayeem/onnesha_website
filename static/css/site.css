@@ -1,8 +1,8 @@
-/* OngkoVerse Exam - "exam paper" design system.
+/* Onnesha Exam - "exam paper" design system.
    Notebook paper, ink, red-pen marking, OMR bubbles. Dark mode = blackboard. */
 :root{
   --paper:#f5f5f5; --card:#ffffff; --ink:#111111; --muted:#4b5563; --line:#d4d4d4; --rule:#e5e5e5;
-  --btn:#253859; --brand:#253859; --brand-l:#eaeef5; --gold:#b78c38; --slate:#476273; --red:#b91c1c; --red-l:#fde8e8; --hl:#f1dca8; --ok:#15803d; --ok-l:#dcfce7;
+  --btn:#1b7f8e; --brand:#1b7f8e; --brand-l:#e6f3f5; --gold:#b78c38; --slate:#476273; --red:#b91c1c; --red-l:#fde8e8; --hl:#f1dca8; --ok:#15803d; --ok-l:#dcfce7;
   --serif:'Inter','Noto Sans Bengali',system-ui,sans-serif; --sans:'Inter','Noto Sans Bengali',system-ui,sans-serif;
   --r:10px; --shadow:0 1px 3px rgba(15,23,42,.08);
 }
@@ -33,7 +33,7 @@ mark{background:linear-gradient(transparent 55%,var(--hl) 55%);color:inherit;pad
 .nav .wrap{display:flex;align-items:center;gap:1rem;height:54px}
 .brand{display:flex;align-items:center;gap:.6rem;color:var(--ink);font-family:var(--serif);font-weight:700;font-size:1.1rem}
 .brand img{width:32px;height:32px}
-.brand .bx{font-style:normal;color:var(--gold)}
+
 .brand small{font-family:var(--sans);font-weight:500;font-size:.7rem;color:var(--muted);display:block;line-height:1;margin-top:2px}
 .links{display:none;margin-left:1.2rem;gap:.2rem}
 .links a{color:var(--ink);padding:.25rem .7rem;font-weight:600;border-radius:6px;font-size:.93rem}
@@ -46,7 +46,7 @@ mark{background:linear-gradient(transparent 55%,var(--hl) 55%);color:inherit;pad
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;font-family:var(--sans);font-weight:600;font-size:.93rem;line-height:1.2;
   padding:.5rem 1rem;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;transition:background .12s,border-color .12s}
 .btn:hover{border-color:var(--ink);color:var(--ink)}
-.btn.pri{background:var(--brand);color:#fff;border-color:var(--brand)}.btn.pri:hover{background:#1a2843;color:#fff}
+.btn.pri{background:var(--brand);color:#fff;border-color:var(--brand)}.btn.pri:hover{background:#14636f;color:#fff}
 [data-bs-theme="dark"] .btn.pri{color:#1f1606}[data-bs-theme="dark"] .btn.pri:hover{background:#e6c47a}
 .btn.red{background:var(--red);color:#fff;border-color:var(--red)}
 .btn.hl{background:var(--hl);color:#18202e;border-color:var(--hl)}
@@ -435,7 +435,7 @@ h1,h2,h3,h4{letter-spacing:-.01em}
 
 /* ---- green is the theme colour: buttons, links, active states, numbers. Backgrounds stay neutral. ---- */
 .btn.pri,.auth button[type=submit],.auth a.button{background:var(--btn);border-color:var(--btn);color:#fff}
-.btn.pri:hover{background:#1a2843;border-color:#1a2843;color:#fff}
+.btn.pri:hover{background:#14636f;border-color:#14636f;color:#fff}
 [data-bs-theme="dark"] .btn.pri,[data-bs-theme="dark"] .auth button[type=submit]{color:#1f1606}
 [data-bs-theme="dark"] .btn.pri:hover{background:#e6c47a;border-color:#e6c47a;color:#1f1606}
 .btn.red{background:var(--btn);border-color:var(--btn);color:#fff}
@@ -446,7 +446,7 @@ h1,h2,h3,h4{letter-spacing:-.01em}
 html.side-collapsed .side-links a.on{box-shadow:inset 3px 0 0 var(--brand)}
 .ft-btn.on{box-shadow:inset 3px 0 0 var(--brand),var(--shadow)}
 .eyebrow i{background:var(--brand);animation:pingg 1.8s infinite}
-@keyframes pingg{0%{box-shadow:0 0 0 0 rgba(37,56,89,.5)}80%,100%{box-shadow:0 0 0 8px rgba(37,56,89,0)}}
+@keyframes pingg{0%{box-shadow:0 0 0 0 rgba(27,127,142,.5)}80%,100%{box-shadow:0 0 0 8px rgba(27,127,142,0)}}
 .notebook::before{background:var(--brand)}
 .opt:hover:not(:disabled) .bub{background:var(--brand);border-color:var(--brand);color:#fff}
 .opt.sel .bub{background:var(--brand);border-color:var(--brand);color:#fff}
@@ -462,7 +462,7 @@ html.side-collapsed .side-links a.on{box-shadow:inset 3px 0 0 var(--brand)}
 a.paper:hover,.icard:hover{border-color:var(--brand)}
 .filter-tabs button.on{background:var(--brand);border-color:var(--brand);color:#fff}
 .cta{background:var(--btn)}[data-bs-theme="dark"] .cta{color:#1f1606}
-.cta .btn.hl{background:#fff;color:#1a2843;border-color:#fff}
+.cta .btn.hl{background:#fff;color:#14636f;border-color:#fff}
 .medal.m1{background:#fcd34d}
 /* explanations are neutral, not red; red is reserved for wrong answers */
 .note{background:var(--brand-l);border-left-color:var(--brand)}.note b{color:var(--brand)}
@@ -496,7 +496,7 @@ a.paper:hover,.icard:hover{border-color:var(--brand)}
 .cchip input{position:absolute;opacity:0;pointer-events:none}
 .cchip span{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:.2rem .8rem;background:var(--card);cursor:pointer;font-weight:600;font-size:.9rem}
 .cchip em{font-style:normal;color:var(--muted);margin-left:.2rem}
-.cchip:has(input:checked) span{background:var(--brand);border-color:var(--brand);color:#fff}.cchip:has(input:checked) em{color:#d6deec}
+.cchip:has(input:checked) span{background:var(--brand);border-color:var(--brand);color:#fff}.cchip:has(input:checked) em{color:#d9eef1}
 .counts{display:flex;flex-wrap:wrap;gap:.4rem}
 .counts input{position:absolute;opacity:0}
 .counts span{display:block;min-width:56px;text-align:center;border:1px solid var(--line);border-radius:10px;padding:.4rem .8rem;font-weight:800;background:var(--card);cursor:pointer}
@@ -695,9 +695,9 @@ html[lang=en] .rules li::before{content:counter(r)}
 .aw-d b{font-size:.8rem}.aw-d small{color:var(--muted);font-size:.72rem}
 .aw-d.today{border-color:var(--brand);background:color-mix(in srgb,var(--brand) 8%,transparent)}.aw-d.future{opacity:.45}
 .pbanner{border:1px solid var(--line);border-radius:16px;background:var(--card);overflow:hidden;margin-top:.4rem}
-.pb-top{display:flex;align-items:center;gap:1rem;padding:1.4rem 1.4rem 1.2rem;color:#fff;background:linear-gradient(120deg,#1a2843,#253859 60%,#476273)}
+.pb-top{display:flex;align-items:center;gap:1rem;padding:1.4rem 1.4rem 1.2rem;color:#fff;background:linear-gradient(120deg,#14636f,#1b7f8e 60%,#476273)}
 .pb-top h1{margin:0;font-size:1.5rem;color:#fff}.pb-top p{margin:.2rem 0 0;opacity:.85}.pb-top a{color:#fff;text-decoration:underline}
-.avatar.xl{width:64px;height:64px;font-size:1.7rem;background:#fff;color:#253859;flex:none}
+.avatar.xl{width:64px;height:64px;font-size:1.7rem;background:#fff;color:#1b7f8e;flex:none}
 .pb-stats{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem 1.6rem;padding:1rem 1.4rem}
 .pb-stats>div{display:grid;grid-template-columns:auto auto;column-gap:.5rem;align-items:center;min-width:5.5rem}
 .pb-stats i{grid-row:span 2;font-size:1.5rem}.pb-stats b{font-size:1.15rem;line-height:1.1}.pb-stats span{font-size:.78rem;color:var(--muted)}

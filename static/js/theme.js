@@ -49,3 +49,22 @@
     apply(preferred());
   });
 })();
+
+// Switching language reloads the page through /lang/<code>/; keep the reader where they were.
+(function () {
+  var KEY = 'onnesha-scroll';
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href*="/lang/"]');
+    if (!a) return;
+    try { sessionStorage.setItem(KEY, JSON.stringify({ path: location.pathname, y: window.scrollY })); } catch (err) {}
+  });
+  document.addEventListener('DOMContentLoaded', function () {
+    var saved;
+    try { saved = JSON.parse(sessionStorage.getItem(KEY) || 'null'); sessionStorage.removeItem(KEY); } catch (err) { return; }
+    if (saved && saved.path === location.pathname && !location.hash) {
+      var go = function () { window.scrollTo({ top: saved.y, behavior: 'instant' }); };
+      go();
+      window.addEventListener('load', go);  // fonts, maps and videos change the page height after first paint
+    }
+  });
+})();

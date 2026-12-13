@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>{% t "OngkoVerse | অংকভার্স — একাডেমিক এন্ড এডমিশন কেয়ার" %}</title>
-<meta name="description" content="অংকভার্স (OngkoVerse) — HSC উচ্চতর গণিত ও ICT এবং বিশ্ববিদ্যালয় ভর্তি প্রস্তুতি। জলেশ্বরীতলা, বগুড়া। অনলাইনে প্র্যাকটিস ও মডেল টেস্ট দাও OngkoVerse Exam-এ।">
-<meta name="theme-color" content="#253859">
-<link rel="icon" type="image/png" href="{% static 'img/ongkoverse/favicon-64.png' %}">
-<link rel="apple-touch-icon" href="{% static 'img/ongkoverse/mark-512.png' %}">
-<meta property="og:title" content="OngkoVerse | অংকভার্স">
+<title>{% t "Onnesha | অন্বেষা — একাডেমিক এন্ড এডমিশন কেয়ার" %}</title>
+<meta name="description" content="অন্বেষা (Onnesha) — রুয়েটিয়ান দ্বারা পরিচালিত নবম–দ্বাদশ একাডেমিক ও ভর্তি প্রস্তুতি — পদার্থবিজ্ঞান, উচ্চতর গণিত, আইসিটি। টাউন কলোনী চারমাথা, শেরপুর, বগুড়া। অনলাইনে প্র্যাকটিস ও মডেল টেস্ট দাও Onnesha Exam-এ।">
+<meta name="theme-color" content="#1b7f8e">
+<link rel="icon" type="image/png" href="{% static 'img/logo-new/favicon-c-64.png' %}">
+<link rel="apple-touch-icon" href="{% static 'img/logo-new/mark-c-512.png' %}">
+<meta property="og:title" content="Onnesha | অন্বেষা">
 <meta property="og:description" content="একাডেমিক এন্ড এডমিশন কেয়ার — HSC ও ভর্তি প্রস্তুতি।">
-<meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'img/ongkoverse/mark-512.png' %}">
+<meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'img/logo-new/mark-c-512.png' %}">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Noto+Sans+Bengali:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
@@ -23,12 +23,13 @@
 <!-- Top bar (desktop) -->
 <header class="nav">
   <div class="wrap">
-    <a class="brand" href="{{ u_home }}" aria-label="OngkoVerse home"><img class="lg-light" src="{% static 'img/ongkoverse/logo-wide.png' %}" alt="OngkoVerse" width="167" height="27"><img class="lg-dark" src="{% static 'img/ongkoverse/logo-wide-dark.png' %}" alt="" width="167" height="27"></a>
+    <a class="brand" href="{{ u_home }}" aria-label="Onnesha home"><img src="{% static 'img/logo-new/mark-c-anim.svg' %}" alt="" width="32" height="32"><span class="bname">Onnesha</span></a>
     <nav class="links" aria-label="Main">
       <a href="#home" data-tab="home" class="on">{% t "হোম" %}</a>
       <a href="#courses" data-tab="courses">{% t "কোর্স" %}</a>
       <a href="#videos" data-tab="videos">{% t "ভিডিও" %}</a>
       <a href="#about" data-tab="about">{% t "পরিচিতি" %}</a>
+      <a href="#team" data-tab="team">{% t "শিক্ষক" %}</a>
       <a href="#contact" data-tab="contact">{% t "যোগাযোগ" %}</a>
       <a href="{{ exam_url }}" target="_blank" rel="noopener" class="exam-tab"><i class="bi bi-pencil-square"></i> {% t "এক্সাম" %}</a>
     </nav>
@@ -57,15 +58,14 @@
   <section id="home" class="hero">
     <div class="wrap hero-in">
       <div>
-        <span class="eyebrow"><i class="bi bi-geo-alt-fill"></i> {% t "জলেশ্বরীতলা, বগুড়া" %}</span>
+        <span class="eyebrow"><i class="bi bi-geo-alt-fill"></i> {% t "শেরপুর, বগুড়া" %}</span>
         <ul class="chips">
-          <li><i class="d g"></i>{% t "উচ্চতর গণিত · আইসিটি" %}</li>
-          <li><i class="d t"></i>{% t "একাদশ–দ্বাদশ · ভর্তি প্রস্তুতি" %}</li>
-          <li><i class="d b"></i>{% t "অভিজ্ঞ শিক্ষক" %}</li>
-          <li><i class="d p"></i>{% t "নিয়মিত পরীক্ষা" %}</li>
+          <li><i class="d t"></i>{% t "নবম–দ্বাদশ · ভর্তি প্রস্তুতি" %}</li>
+          <li><i class="d b"></i>{% t "রুয়েটিয়ান দ্বারা পরিচালিত" %}</li>
+          <li><i class="d p"></i>{% t "ভর্তি চলছে · বিশেষ ছাড়" %}</li>
         </ul>
-        <h1>{% t "অংকভার্স" %}<span class="tag"><span class="gold">{% t "একাডেমিক" %}</span> {% t "এন্ড" %} <span class="gold">{% t "এডমিশন" %}</span> {% t "কেয়ার" %}</span></h1>
-        <p class="lead">{% t "HSC-র নিয়মিত পড়াশোনা থেকে বিশ্ববিদ্যালয় ভর্তি পরীক্ষা পর্যন্ত — ধাপে ধাপে যত্ন নিয়ে প্রস্তুতি। ক্লাসের বাইরে অনলাইনে প্র্যাকটিস ও মডেল টেস্ট দাও OngkoVerse Exam-এ।" %}</p>
+        <h1>{% t "অন্বেষা" %}<span class="tag"><span class="gold">{% t "একাডেমিক" %}</span> {% t "এন্ড" %} <span class="gold">{% t "এডমিশন" %}</span> {% t "কেয়ার" %}</span></h1>
+        <p class="lead">{% t "এখন শেরপুরেই, রুয়েটিয়ান দ্বারা পরিচালিত। নবম–দ্বাদশ শ্রেণির নিয়মিত পড়াশোনা থেকে বিশ্ববিদ্যালয় ভর্তি পরীক্ষা পর্যন্ত — ধাপে ধাপে যত্ন নিয়ে প্রস্তুতি। ক্লাসের বাইরে অনলাইনে প্র্যাকটিস ও মডেল টেস্ট দাও Onnesha Exam-এ।" %}</p>
         <div class="cta-row">
           <a class="btn pri lg" href="{{ exam_url }}" target="_blank" rel="noopener"><i class="bi bi-stopwatch"></i> {% t "Exam দাও" %}</a>
           {% if user.is_authenticated %}<a class="btn lg" href="{% url 'exam_dashboard' %}">{% t "আমার অগ্রগতি" %} <i class="bi bi-arrow-right"></i></a>
@@ -81,17 +81,23 @@
     <div class="wrap">
       <div class="sec-h"><span class="kicker">{% t "কোর্স" %}</span><h2>{% t "আমাদের প্রোগ্রাম" %}</h2><p class="muted">{% t "তোমার ক্লাস আর লক্ষ্য অনুযায়ী প্রোগ্রাম বেছে নাও।" %}</p></div>
       <div class="cards">
-        <article class="card c1">
-          <div class="ic slate"><i class="bi bi-mortarboard"></i></div>
+        <article class="card c1 prog">
+          <div class="prog-top"><div class="ic slate"><i class="bi bi-mortarboard"></i></div><span class="cls">{% t "একাদশ–দ্বাদশ" %}</span></div>
           <h3>{% t "HSC একাডেমিক" %}</h3>
-          <p>{% t "একাদশ–দ্বাদশ শ্রেণির" %} <b class="subj">{% t "উচ্চতর গণিত" %}</b> {% t "ও" %} <b class="subj">{% t "আইসিটি" %}</b> {% t "— মূল ধারণা থেকে বোর্ড পরীক্ষার প্রস্তুতি।" %}</p>
-          <ul><li>{% t "ধারণাভিত্তিক পাঠ" %}</li><li>{% t "সাপ্তাহিক পরীক্ষা" %}</li><li>{% t "বোর্ড প্রস্তুতি" %}</li></ul>
+          <p class="prog-note">{% t "HSC-28 নতুন ব্যাচ · এইচএসসি প্রস্তুতি কোচিং" %}</p>
+          <div class="prog-sub"><small>{% t "বিষয়" %}</small><div class="subjs"><span class="subj">{% t "পদার্থবিজ্ঞান" %}</span><span class="subj">{% t "উচ্চতর গণিত" %}</span><span class="subj">{% t "আইসিটি" %}</span></div></div>
         </article>
-        <article class="card feature c2">
-          <div class="ic gold"><i class="bi bi-bullseye"></i></div>
-          <h3>{% t "বিশ্ববিদ্যালয় ভর্তি প্রস্তুতি" %}</h3>
-          <p>{% t "বিশ্ববিদ্যালয় ও ইঞ্জিনিয়ারিং ভর্তি পরীক্ষার জন্য গোছানো প্রস্তুতি — আগের বছরের প্রশ্ন ও নেগেটিভ মার্কিংসহ মডেল টেস্ট।" %}</p>
-          <ul><li>{% t "প্রশ্নব্যাংক সমাধান" %}</li><li>{% t "ঘড়ি ধরে মডেল টেস্ট" %}</li><li>{% t "ভর্তি গাইডলাইন" %}</li></ul>
+        <article class="card c1 prog">
+          <div class="prog-top"><div class="ic slate"><i class="bi bi-journal-bookmark"></i></div><span class="cls">{% t "নবম–দশম" %}</span></div>
+          <h3>{% t "SSC একাডেমিক" %}</h3>
+          <p class="prog-note">{% t "এসএসসি প্রস্তুতি কোচিং" %}</p>
+          <div class="prog-sub"><small>{% t "বিষয়" %}</small><div class="subjs"><span class="subj">{% t "পদার্থবিজ্ঞান" %}</span><span class="subj">{% t "রসায়ন" %}</span><span class="subj">{% t "সাধারণ গণিত" %}</span><span class="subj">{% t "উচ্চতর গণিত" %}</span><span class="subj">{% t "আইসিটি" %}</span></div></div>
+        </article>
+        <article class="card c1 prog">
+          <div class="prog-top"><div class="ic slate"><i class="bi bi-award"></i></div><span class="cls">{% t "অষ্টম" %}</span></div>
+          <h3>{% t "৮ম শ্রেণির বৃত্তি প্রস্তুতি" %}</h3>
+          <p class="prog-note">{% t "বৃত্তি পরীক্ষার জন্য নিয়মিত ক্লাস ও মডেল টেস্ট" %}</p>
+          <div class="prog-sub"><small>{% t "বিষয়" %}</small><div class="subjs"><span class="subj">{% t "বৃত্তি প্রস্তুতি কোচিং" %}</span></div></div>
         </article>
       </div>
     </div>
@@ -119,7 +125,7 @@
   <section class="band">
     <div class="wrap band-grid">
       <div>
-        <span class="exam-badge"><i class="bi bi-pencil-square"></i> OngkoVerse <b>Exam</b></span>
+        <span class="exam-badge"><i class="bi bi-pencil-square"></i> Onnesha <b>Exam</b></span>
         <h2>{% t "ক্লাসের পরেও প্রস্তুতি থামবে না" %}</h2>
         <p>{% t "আমাদের অনলাইন পরীক্ষা প্ল্যাটফর্মে যেকোনো সময়, যেকোনো জায়গা থেকে প্র্যাকটিস করো।" %}</p>
         <a class="btn hl lg" href="{{ exam_url }}" target="_blank" rel="noopener">{% t "Exam-এ যাও" %} <i class="bi bi-arrow-right"></i></a>
@@ -138,7 +144,7 @@
     <div class="wrap about-grid">
       <div>
         <span class="kicker">{% t "পরিচিতি" %}</span>
-        <h2>{% t "কেন অংকভার্স?" %}</h2>
+        <h2>{% t "কেন অন্বেষা?" %}</h2>
         <p class="muted about-lead">{% t "মুখস্থ নয়, বুঝে পড়া — আর নিয়মিত যাচাই। প্রতিটি শিক্ষার্থীর অগ্রগতির দিকে আমরা আলাদা করে নজর রাখি।" %}</p>
       </div>
       <div class="why">
@@ -146,6 +152,37 @@
         <div><i class="bi bi-clipboard-check"></i><h3>{% t "নিয়মিত পরীক্ষা" %}</h3><p>{% t "ক্লাসে ও অনলাইনে পরীক্ষা দিয়ে নিজের দুর্বলতা খুঁজে বের করো।" %}</p></div>
         <div><i class="bi bi-bar-chart-line"></i><h3>{% t "অগ্রগতি বিশ্লেষণ" %}</h3><p>{% t "কোন অধ্যায়ে কতটা ভালো — ফলাফল দেখে পরের পরিকল্পনা।" %}</p></div>
         <div><i class="bi bi-people"></i><h3>{% t "ব্যক্তিগত যত্ন" %}</h3><p>{% t "প্রশ্ন থাকলে জিজ্ঞেস করো — শিক্ষকরা পাশে আছেন।" %}</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Teachers -->
+  <section id="team" class="sec">
+    <div class="wrap">
+      <div class="sec-h"><span class="kicker">{% t "শিক্ষক" %}</span><h2 class="runby"><span class="ru">{% t "রুয়েটিয়ান" %}</span> <span>{% t "দ্বারা পরিচালিত" %}</span></h2></div>
+      <div class="team">
+        <article class="card tcard">
+          <img class="face" src="{% static 'img/team/shafayet-azmir.jpg' %}" alt="{% t "শাফায়েত আজমীর" %}" width="120" height="150" loading="lazy">
+          <div class="tbody">
+            <h3>{% t "শাফায়েত আজমীর" %}</h3>
+            <div class="tmeta"><span><i class="bi bi-mortarboard"></i>{% t "রুয়েট · CSE'16" %}</span><span><i class="bi bi-clock-history"></i>{% t "৯+ বছরের অভিজ্ঞতা" %}</span></div>
+            <div class="tsub"><small>{% t "বিষয়" %}</small><span class="subj">{% t "পদার্থবিজ্ঞান" %}</span></div>
+            <ul class="tlist"><li>Ex-Cadet</li><li>{% t "প্রাক্তন ইন্সট্রাক্টর (উদ্ভাস)" %}</li><li>{% t "একাডেমিক সদস্য, ফিজিক্স অলিম্পিয়াড" %}</li></ul>
+            <a class="tcall" href="tel:+8801721037637"><i class="bi bi-telephone-fill"></i>01721-037637</a>
+          </div>
+        </article>
+        <article class="card tcard">
+          <img class="face" src="{% static 'img/team/rakibul-naeem.jpg' %}" alt="{% t "রাকিবুল নাঈম" %}" width="120" height="150" loading="lazy">
+          <div class="tbody">
+            <h3>{% t "রাকিবুল নাঈম" %}</h3>
+            <p class="trole">{% t "পরিচালক · অন্বেষা" %}</p>
+            <div class="tmeta"><span><i class="bi bi-mortarboard"></i>{% t "রুয়েট · CSE'17" %}</span><span><i class="bi bi-clock-history"></i>{% t "৮+ বছরের অভিজ্ঞতা" %}</span></div>
+            <div class="tsub"><small>{% t "বিষয়" %}</small><span class="subj">{% t "উচ্চতর গণিত" %}</span><span class="subj">{% t "সাধারণ গণিত" %}</span><span class="subj">{% t "আইসিটি" %}</span></div>
+            <ul class="tlist"><li>{% t "পরিচালক · অংকভার্স" %}</li></ul>
+            
+            <p class="tcall"><i class="bi bi-telephone-fill"></i><a href="tel:+8801774517825">01774-517825</a><span>·</span><a href="tel:+8801571346877">01571-346877</a></p>
+          </div>
+        </article>
       </div>
     </div>
   </section>
@@ -158,18 +195,18 @@
         <h2>{% t "ভর্তি ও যোগাযোগ" %}</h2>
         <p class="muted">{% t "ভর্তি, ব্যাচের সময় বা যেকোনো তথ্যের জন্য ফোন করো অথবা সরাসরি চলে এসো।" %}</p>
         <ul class="contact">
-          <li><i class="bi bi-geo-alt"></i><span><b>{% t "ঠিকানা" %}</b>Jalesharitola, Bogura</span></li>
-          <li><i class="bi bi-telephone"></i><span><b>{% t "ফোন" %}</b><a href="tel:+8801571346877">01571-346877</a> · <a href="tel:+8801774517825">01774-517825</a></span></li>
+          <li><i class="bi bi-geo-alt"></i><span><b>{% t "ঠিকানা" %}</b>{% t "টাউন কলোনী চারমাথা, শেরপুর, বগুড়া" %}</span></li>
+          <li><i class="bi bi-telephone"></i><span><b>{% t "ফোন" %}</b><span class="ph"><a href="tel:+8801774517825">01774-517825</a></span> <span class="ph"><a href="tel:+8801571346877">01571-346877</a><a class="wa" href="https://wa.me/8801571346877" target="_blank" rel="noopener" aria-label="WhatsApp 01571-346877"><i class="bi bi-whatsapp"></i></a></span></span></li>
         </ul>
         <div class="cta-row">
-          <a class="btn pri" href="tel:+8801571346877"><i class="bi bi-telephone"></i> {% t "এখনই কল করো" %}</a>
-          <a class="btn" href="https://wa.me/8801571346877" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i> WhatsApp</a>
-          <a class="btn" href="https://www.google.com/maps/search/?api=1&query=Jalesharitola+Bogura" target="_blank" rel="noopener"><i class="bi bi-map"></i> {% t "ম্যাপে দেখো" %}</a>
+          <a class="btn pri" href="tel:+8801774517825"><i class="bi bi-telephone"></i> {% t "এখনই কল করো" %}</a>
+          <a class="btn" href="https://wa.me/8801774517825" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i> WhatsApp</a>
+          <a class="btn" href="https://www.google.com/maps/search/?api=1&query=Town+Colony+Charmatha+Sherpur+Bogura" target="_blank" rel="noopener"><i class="bi bi-map"></i> {% t "ম্যাপে দেখো" %}</a>
         </div>
       </div>
       <div class="map">
-        <iframe title="OngkoVerse location map" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
-          src="https://maps.google.com/maps?q=Jalesharitola%2C%20Bogura&z=15&output=embed"></iframe>
+        <iframe title="Onnesha location map" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
+          src="https://maps.google.com/maps?q=Town%20Colony%20Charmatha%2C%20Sherpur%2C%20Bogura&z=15&output=embed"></iframe>
       </div>
     </div>
   </section>
@@ -204,14 +241,14 @@
 
 <footer class="foot">
   <div class="wrap foot-grid">
-    <div><img class="lg-light" src="{% static 'img/ongkoverse/mark-128.png' %}" alt="" width="36" height="36"><img class="lg-dark" src="{% static 'img/ongkoverse/mark-128-dark.png' %}" alt="" width="36" height="36"><span><b>অংকভার্স | OngkoVerse</b><small>{% t "একাডেমিক এন্ড এডমিশন কেয়ার" %}</small></span></div>
-    <nav><a href="#courses">{% t "কোর্স" %}</a><a href="#about">{% t "পরিচিতি" %}</a><a href="#contact">{% t "যোগাযোগ" %}</a><a href="{{ exam_url }}" target="_blank" rel="noopener">{% t "এক্সাম" %}</a></nav>
+    <div><img class="lg-light" src="{% static 'img/logo-new/mark-c-anim.svg' %}" alt="" width="36" height="36"><img class="lg-dark" src="{% static 'img/logo-new/mark-c-anim.svg' %}" alt="" width="36" height="36"><span><b>অন্বেষা | Onnesha</b><small>{% t "একাডেমিক এন্ড এডমিশন কেয়ার" %}</small></span></div>
+    <nav><a href="#courses">{% t "কোর্স" %}</a><a href="#about">{% t "পরিচিতি" %}</a><a href="#team">{% t "শিক্ষক" %}</a><a href="#contact">{% t "যোগাযোগ" %}</a><a href="{{ exam_url }}" target="_blank" rel="noopener">{% t "এক্সাম" %}</a></nav>
     <div class="social">
       <a href="https://www.facebook.com/onkoverse" target="_blank" rel="noopener" aria-label="Facebook page"><i class="bi bi-facebook"></i></a>
       <a href="https://www.facebook.com/groups/onkoverse/" target="_blank" rel="noopener" aria-label="Facebook group"><i class="bi bi-people-fill"></i></a>
       <a href="https://www.youtube.com/@onkoverse" target="_blank" rel="noopener" aria-label="YouTube"><i class="bi bi-youtube"></i></a>
     </div>
-    <small class="muted">© {% now "Y" %} OngkoVerse</small>
+    <small class="muted">© {% now "Y" %} Onnesha</small>
   </div>
 </footer>
 
@@ -233,7 +270,7 @@
       tabs.forEach(function (t) { t.classList.toggle('on', t.dataset.tab === e.target.id); });
     });
   }, { rootMargin: '-45% 0px -50% 0px' });
-  ['home', 'courses', 'videos', 'about', 'contact'].forEach(function (id) { io.observe(document.getElementById(id)); });
+  ['home', 'courses', 'videos', 'about', 'team', 'contact'].forEach(function (id) { io.observe(document.getElementById(id)); });
 </script>
 </body>
 </html>

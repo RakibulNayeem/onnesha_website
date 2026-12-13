@@ -1,8 +1,8 @@
 {% load bn static %}
 <aside class="authside">
-  <a class="brand" href="{% if is_web %}{% url 'web_home' %}{% else %}{% url 'exam_home' %}{% endif %}"><img src="{% static 'img/ongkoverse/mark-128.png' %}" alt=""><span>{% t "অংকভার্স" %}{% if not is_web %} <em class="bx">{% t "এক্সাম" %}</em>{% endif %}</span></a>
+  <a class="brand" href="{% if is_web %}{% url 'web_home' %}{% else %}{% url 'exam_home' %}{% endif %}"><img src="{% static 'img/logo-new/mark-c-anim.svg' %}" alt=""><span>{% t "অন্বেষা" %}</span></a>
   {% if is_web %}
-  <h2>{% t "অংকভার্সে স্বাগতম — উচ্চতর গণিত ও ICT শেখা হোক সহজ ও আনন্দের" %}</h2>
+  <h2>{% t "অন্বেষায় স্বাগতম — উচ্চতর গণিত ও ICT শেখা হোক সহজ ও আনন্দের" %}</h2>
   <ul>
     <li><i class="bi bi-journal-bookmark"></i>{% t "ধারণাভিত্তিক ক্লাস ও সাপ্তাহিক পরীক্ষা" %}</li>
     <li><i class="bi bi-people"></i>{% t "অভিজ্ঞ শিক্ষকদের সরাসরি পাশে পাওয়া" %}</li>

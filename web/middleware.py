@@ -7,7 +7,7 @@ _SHARED = ("/exam/", "/accounts/", "/panel/", "/django-admin/", "/static/")
 
 class ExamHostMiddleware:
     """Send retired addresses to the current one: separate exam hosts (settings.LEGACY_HOSTS, such as
-    ongkoverseexam.vercel.app) go to the same page under SITE_URL/exam/, and old website hosts
+    onneshaexam.vercel.app) go to the same page under SITE_URL/exam/, and old website hosts
     (settings.LEGACY_SITE_HOSTS) go to the same page on SITE_URL."""
     def __init__(self, get_response):
         self.get_response = get_response

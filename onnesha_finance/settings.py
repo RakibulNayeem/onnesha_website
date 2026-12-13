@@ -24,17 +24,17 @@ CSRF_TRUSTED_ORIGINS = [
     o for o in os.environ.get("CSRF_TRUSTED_ORIGINS", "").split(",") if o
 ]
 
-# One site: the website at ongkoverse.vercel.app and the exam app under /exam/ on the same address.
-SITE_URL = os.environ.get("SITE_URL", "https://ongkoverse.vercel.app").rstrip("/")
+# One site: the website at onneshaedu.vercel.app and the exam app under /exam/ on the same address.
+SITE_URL = os.environ.get("SITE_URL", "https://onneshaedu.vercel.app").rstrip("/")
 EXAM_URL = os.environ.get("EXAM_URL", SITE_URL + "/exam").rstrip("/") + "/"
 if SITE_URL not in CSRF_TRUSTED_ORIGINS:
     CSRF_TRUSTED_ORIGINS.append(SITE_URL)
 # Retired addresses; requests there go to the same page on the current address: separate exam hosts
-# (ongkoverseexam.vercel.app and older spellings) to SITE_URL/exam/..., old website hosts to SITE_URL (see web/middleware.py).
+# (onneshaexam.vercel.app, ongkoverseexam.vercel.app and older spellings) to SITE_URL/exam/..., old website hosts to SITE_URL (see web/middleware.py).
 LEGACY_HOSTS = {h.strip().lower() for h in os.environ.get(
-    "LEGACY_HOSTS", "ongkoverseexam.vercel.app,onkoverseexam.vercel.app,onneshaexam.vercel.app").split(",") if h.strip()}
+    "LEGACY_HOSTS", "onneshaexam.vercel.app,ongkoverseexam.vercel.app,onkoverseexam.vercel.app").split(",") if h.strip()}
 LEGACY_SITE_HOSTS = {h.strip().lower() for h in os.environ.get(
-    "LEGACY_SITE_HOSTS", "onkoverse.vercel.app").split(",") if h.strip()}
+    "LEGACY_SITE_HOSTS", "ongkoverse.vercel.app,onkoverse.vercel.app").split(",") if h.strip()}
 
 INSTALLED_APPS = [
     "django.contrib.admin",

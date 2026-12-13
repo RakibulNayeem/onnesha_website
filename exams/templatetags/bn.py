@@ -64,5 +64,6 @@ def asset(path):
     Static files are cached by browsers for a week under a fixed name, so without this a visitor
     can get new HTML with the previous stylesheet after a deploy. The hash changes with the file."""
     from django.templatetags.static import static
-    v = _digest(path)
+    from django.conf import settings
+    v = _digest.__wrapped__(path) if settings.DEBUG else _digest(path)  # no stale hashes while developing
     return f"{static(path)}?v={v}" if v else static(path)
