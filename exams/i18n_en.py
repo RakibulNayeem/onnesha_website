@@ -535,7 +535,7 @@ EN = {
     'শাফায়েত আজমীর': 'Shafayet Azmir',
     "রুয়েট (CSE'16) · ৯+ বছরের অভিজ্ঞতা": "RUET (CSE'16) · 9+ years of experience",
     'প্রাক্তন ইন্সট্রাক্টর (উদ্ভাস)': 'Former instructor (Udvash)',
-    'একাডেমিক সদস্য, ফিজিক্স অলিম্পিয়াড': 'Academic Member, Physics Olympiad',
+    'একাডেমিক সদস্য, ফিজিক্স অলিম্পিয়াড': 'Academic member, Physics Olympiad',
     'রাকিবুল নাঈম': 'Rakibul Naeem',
     "রুয়েট (CSE'17) · ৮+ বছরের অভিজ্ঞতা": "RUET (CSE'17) · 8+ years of experience",
     'পরিচালক (অংকভার্স)': 'Director (Ongkoverse)',
@@ -557,6 +557,6 @@ EN = {
     'রুয়েটিয়ান': 'RUETians',
     'দ্বারা পরিচালিত': 'Run by',
     'পরিচালক · অংকভার্স': 'Director · Onkoverse',
-    'মির্জাপুর ক্যাডেট কলেজের প্রাক্তন ক্যাডেট': 'Ex-Cadet, Mirzapur Cadet College',
-    'প্রাক্তন ইন্সট্রাক্টর, উদ্ভাস': 'Former Instructor, Udvash',
+    'প্রাক্তন ইন্সট্রাক্টর, উদ্ভাস': 'Former instructor, Udvash',
+    'প্রাক্তন ক্যাডেট, মির্জাপুর ক্যাডেট কলেজ': 'Ex-cadet, Mirzapur cadet college',
 }

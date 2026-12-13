@@ -420,3 +420,4 @@ html[lang=en] #team .runby{display:flex;flex-direction:row-reverse;justify-conte
 .brand img{transition:transform .35s cubic-bezier(.2,.8,.2,1)}
 .brand:hover img{transform:rotate(-14deg) scale(1.08)}
 @media(prefers-reduced-motion:reduce){.brand img{transition:none}.brand:hover img{transform:none}}
+#about{padding-bottom:2rem}#team{padding-top:1.5rem}
