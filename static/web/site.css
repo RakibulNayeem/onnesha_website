@@ -417,3 +417,6 @@ html[lang=en] #team .runby{display:flex;flex-direction:row-reverse;justify-conte
 .brand .bname b{display:block;font-size:1.15rem;font-weight:800;color:var(--ink)}
 .brand .bname small{display:block;font-size:.68rem;font-weight:500;color:var(--muted);margin-top:2px;white-space:nowrap}
 @media(max-width:420px){.brand .bname small{display:none}}
+.brand img{transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.brand:hover img{transform:rotate(-14deg) scale(1.08)}
+@media(prefers-reduced-motion:reduce){.brand img{transition:none}.brand:hover img{transform:none}}
