@@ -28,3 +28,4 @@
 .author{display:flex;align-items:center;gap:.8rem;color:var(--muted);margin:1.2rem 0 .9rem;font-size:.88rem}.author::before,.author::after{content:"";flex:1;height:1px;background:var(--line)}
 .socials{display:grid;gap:.6rem}.sbtn{display:flex;align-items:center;justify-content:center;gap:.6rem;border:1.5px solid var(--line);border-radius:10px;padding:.6rem;font-weight:700;color:var(--ink);transition:border-color .15s,transform .15s var(--ease)}.sbtn:hover{border-color:var(--ink);transform:translateY(-1px);color:var(--ink)}
 .authswitch{text-align:center;margin:1.3rem 0 0;color:var(--muted);font-size:.93rem}.authswitch a{font-weight:700}
+.authside .brand{width:fit-content}

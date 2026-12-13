@@ -801,3 +801,7 @@ html[lang=en] .rules li::before{content:counter(r)}
 .pno{flex:none;width:1.7rem;height:1.7rem;border-radius:50%;background:var(--c);color:#fff;display:grid;place-items:center;font-weight:800;font-size:.82rem}
 .brand img{transition:transform .35s var(--ease)}.brand:hover img{transform:rotate(-14deg) scale(1.08)}
 @media(prefers-reduced-motion:reduce){.brand img{transition:none}.brand:hover img{transform:none}}
+
+/* the footer logo link only covers the logo and name, so hovering the empty space beside it does nothing */
+.foot .brand{display:inline-flex;align-items:center;gap:.6rem;width:fit-content}
+.foot .brand img{flex:none}

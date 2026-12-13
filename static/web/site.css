@@ -421,3 +421,13 @@ html[lang=en] #team .runby{display:flex;flex-direction:row-reverse;justify-conte
 .brand:hover img{transform:rotate(-14deg) scale(1.08)}
 @media(prefers-reduced-motion:reduce){.brand img{transition:none}.brand:hover img{transform:none}}
 #about{padding-bottom:2rem}#team{padding-top:1.5rem}
+
+/* teacher cards: one text size for everything except the name, in Bangla and English */
+.team .trole,.team .tmeta span,.team .tsub small,.team .subj,.team .tlist li,.team .tcall,.team .tcall a{font-size:.84rem;line-height:1.5}
+.team .tmeta span{padding:.22rem .65rem}
+.team .tsub small{letter-spacing:.04em}
+.team .tmeta{flex-wrap:wrap}
+.team{max-width:1080px}
+.team .tcard{padding:1.3rem 1.2rem}
+.team .tmeta{gap:.3rem}
+.team .tmeta span{padding:.2rem .55rem;gap:.2rem}
