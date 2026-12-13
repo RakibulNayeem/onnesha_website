@@ -14,7 +14,7 @@ EN = {
     'পরে করব': 'Later',
     'অভিজ্ঞ শিক্ষক': 'Experienced teachers',
     'নিয়মিত পরীক্ষা': 'Regular exams',
-    'অন্বেষায় স্বাগতম — উচ্চতর গণিত ও ICT শেখা হোক সহজ ও আনন্দের': 'Welcome to Onnesha — make Higher Math and ICT easy and fun',
+    'অন্বেষায় স্বাগতম — নবম–দ্বাদশের পড়াশোনা ও ভর্তি প্রস্তুতিতে এগিয়ে থাকো': 'Welcome to Onnesha — stay ahead in your Class 9–12 studies and admission prep',
     'ধারণাভিত্তিক ক্লাস ও সাপ্তাহিক পরীক্ষা': 'Concept-based classes and weekly tests',
     'অভিজ্ঞ শিক্ষকদের সরাসরি পাশে পাওয়া': 'Experienced teachers right beside you',
     'বোর্ড ও ভর্তি প্রস্তুতির কোর্স': 'Board and admission preparation courses',

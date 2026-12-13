@@ -147,7 +147,8 @@ def bank(request):
         "tracks": Track.objects.all(),
         "subjects": Subject.objects.select_related("track").exclude(
             track__slug__in=_hidden_tracks(request)).annotate(
-            n=Count("questions", filter=approved, distinct=True), chs=Count("chapters", distinct=True)),
+            n=Count("questions", filter=approved, distinct=True), chs=Count("chapters", distinct=True)
+            ).order_by("track__order", "track__name", "name"),   # explicit: aggregates drop Meta.ordering, and regroup needs a track's subjects together
         "uni_groups": list(letters.items()), "other_groups": others})
 
 

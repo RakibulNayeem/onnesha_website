@@ -25,7 +25,7 @@
   .paper.auth label{display:block;font-weight:700;margin:.6rem 0 .2rem}
   .paper.auth input[type=text],.paper.auth input[type=email],.paper.auth input[type=password]{width:100%;border:1px solid var(--line);border-radius:8px;padding:.5rem .7rem;font:inherit}
   .paper.auth button[type=submit]{width:100%;margin-top:.8rem;background:var(--btn);color:#fff;border:0;border-radius:8px;padding:.6rem;font:inherit;font-weight:700;cursor:pointer}
-  .authwrap{padding-bottom:2.5rem}
+  .authwrap{padding:6.2rem 1rem 2.5rem}
 </style>
 {% block head %}{% endblock %}
 </head>
@@ -33,7 +33,7 @@
 {% url 'web_home' as u_home %}
 <header class="nav">
   <div class="wrap">
-    <a class="brand" href="{{ u_home }}" aria-label="Onnesha home"><img src="{% static 'img/logo-new/mark-c-anim.svg' %}" alt="" width="32" height="32"><span class="bname">Onnesha</span></a>
+    <a class="brand" href="{{ u_home }}" aria-label="Onnesha home"><img src="{% static 'img/logo-new/mark-c-anim.svg' %}" alt="" width="32" height="32"><span class="bname"><b>{% t "অন্বেষা" %}</b><small>{% t "একাডেমিক এন্ড এডমিশন কেয়ার" %}</small></span></a>
     <nav class="links" aria-label="Main">
       <a href="{{ u_home }}#home">{% t "হোম" %}</a>
       <a href="{{ u_home }}#courses">{% t "কোর্স" %}</a>

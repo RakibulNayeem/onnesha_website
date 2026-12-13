@@ -413,3 +413,7 @@ html[lang=en] #team .runby{display:flex;flex-direction:row-reverse;justify-conte
 .team .tlist li{font-size:.88rem;line-height:1.6}
 .team .tcall{font-size:.9rem;padding-top:.55rem}
 .team .tcall i{font-size:.82rem}
+.brand .bname{display:block;line-height:1.15}
+.brand .bname b{display:block;font-size:1.15rem;font-weight:800;color:var(--ink)}
+.brand .bname small{display:block;font-size:.68rem;font-weight:500;color:var(--muted);margin-top:2px;white-space:nowrap}
+@media(max-width:420px){.brand .bname small{display:none}}

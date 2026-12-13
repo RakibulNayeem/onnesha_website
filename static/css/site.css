@@ -577,7 +577,7 @@ a.paper:hover,.icard:hover{border-color:var(--brand)}
 .icard .logo,.icard .mono{transition:transform .25s var(--ease)}.icard:hover .logo,.icard:hover .mono{transform:scale(1.1) rotate(-3deg)}
 .side-links a{transition:background .15s,transform .2s var(--ease)}.side-links a i{transition:transform .25s var(--ease)}
 .side-links a:hover i{transform:none}
-.side .brand img{transition:transform .35s var(--ease)}.side .brand:hover img{transform:rotate(-14deg) scale(1.08)}
+
 .kpi,.tile{transition:transform .2s var(--ease),box-shadow .2s}.kpi:hover,.tile:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
 /* answers */
 .opt{transition:background .15s,transform .12s var(--ease)}

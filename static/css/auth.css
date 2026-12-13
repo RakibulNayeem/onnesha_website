@@ -2,7 +2,7 @@
 .authwrap{padding:2rem 1rem 1rem}
 .authcard{max-width:920px;margin:0 auto;display:grid;background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 18px 50px rgba(15,23,42,.12);animation:rise .5s var(--ease) both}
 @media(min-width:820px){.authcard{grid-template-columns:5fr 6fr}}
-.authside{background:linear-gradient(150deg,#1a2843,#253859 60%,#476273);color:#fff;padding:2rem 1.8rem;display:flex;flex-direction:column;gap:1.2rem;position:relative;overflow:hidden}
+.authside{background:linear-gradient(150deg,#14636f,#1b7f8e 60%,#476273);color:#fff;padding:2rem 1.8rem;display:flex;flex-direction:column;gap:1.2rem;position:relative;overflow:hidden}
 .authside::after{content:"";position:absolute;right:-70px;bottom:-70px;width:220px;height:220px;border-radius:50%;border:34px solid rgba(255,255,255,.07)}
 .authside .brand{color:#fff;font-size:1.2rem}.authside .brand img{border-radius:8px;background:#fff;padding:2px}
 .authside h2{color:#fff;font-size:1.45rem;line-height:1.4}

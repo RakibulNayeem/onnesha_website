@@ -854,3 +854,17 @@ class ClassFilter(TestCase):
         self.assertEqual(self.names(self.client.get(reverse("exam_home"))), everything)
         self.client.logout()
         self.assertEqual(self.names(self.client.get(reverse("exam_build"))), everything)
+
+
+class BankGrouping(TestCase):
+    """The bank counts questions per subject, which drops Meta.ordering, so it orders subjects itself:
+    by track order, then track name, then subject name, each track once (this once listed SSC twice)."""
+    def test_tracks_follow_their_order_and_appear_once(self):
+        ssc = Track.objects.create(name="SSC", slug="ssc", order=2)
+        hsc = Track.objects.create(name="HSC", slug="hsc", order=1)
+        for track, name in ((ssc, "A"), (hsc, "B"), (ssc, "C"), (hsc, "D")):
+            Subject.objects.create(track=track, name=name)
+        html = self.client.get(reverse("exam_bank")).content.decode()
+        self.assertEqual(html.count("<h3>SSC</h3>"), 1)
+        self.assertEqual(html.count("<h3>HSC</h3>"), 1)
+        self.assertLess(html.index("<h3>HSC</h3>"), html.index("<h3>SSC</h3>"))
