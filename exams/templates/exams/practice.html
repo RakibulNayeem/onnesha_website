@@ -26,7 +26,8 @@
   {% empty %}<div class="paper" style="text-align:center"><p class="muted">{% t "এই নির্বাচনে এখনো কোনো প্রশ্ন নেই।" %}</p></div>{% endfor %}
   <div class="pager">
     {% if page.has_previous %}<a class="btn" href="?{{ qs }}&page={{ page.previous_page_number }}">← {% t "আগের" %}</a>{% else %}<span></span>{% endif %}
-    {% if page.has_next %}<a class="btn pri" href="?{{ qs }}&page={{ page.next_page_number }}">{% t "পরের" %} →</a>{% endif %}
+    <span class="muted">{% t "পৃষ্ঠা" %} {{ page.number|bn }} / {{ page.paginator.num_pages|bn }}</span>
+    {% if page.has_next %}<a class="btn pri" href="?{{ qs }}&page={{ page.next_page_number }}">{% t "পরের" %} →</a>{% else %}<span></span>{% endif %}
   </div>
 </div></section>
 {% endblock %}

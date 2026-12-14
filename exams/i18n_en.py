@@ -135,6 +135,7 @@ EN = {
     'পরীক্ষার হলের মতো করেই প্রস্তুতি নাও': 'Prepare the way the exam hall feels',
     'পরে দেখব': 'Review later',
     'পরের': 'Next',
+    'পৃষ্ঠা': 'Page',
     'পরের প্রশ্ন': 'Next question',
     'পর্যায় সারণি': 'Periodic table',
     'পর্যায় সারণি অধ্যায়ে আরও অনুশীলন করো': 'Practise more on the periodic table chapter',
