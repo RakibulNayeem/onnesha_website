@@ -930,3 +930,19 @@ class BankGrouping(TestCase):
         self.assertEqual(html.count("<h3>SSC</h3>"), 1)
         self.assertEqual(html.count("<h3>HSC</h3>"), 1)
         self.assertLess(html.index("<h3>HSC</h3>"), html.index("<h3>SSC</h3>"))
+
+
+class PremiumPricing(TestCase):
+    def test_offer_countdown_and_expiry(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        from . import plans
+        from .models import PremiumPlan
+        self.assertEqual(plans.pricing(), (199, 499, None))
+        p = PremiumPlan.objects.create(price=199, original_price=499, offer_ends=timezone.now() + timedelta(days=2))
+        self.assertEqual(plans.pricing()[:2], (199, 499))
+        self.assertContains(self.client.get(reverse("exam_premium")), 'id="offer-left"')
+        p.offer_ends = timezone.now() - timedelta(seconds=1); p.save()
+        self.assertEqual(plans.pricing(), (499, None, None))
+        p.offer_ends = None; p.offer_on = False; p.save()
+        self.assertEqual(plans.pricing(), (499, None, None))

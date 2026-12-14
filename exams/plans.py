@@ -4,11 +4,21 @@ from datetime import timedelta
 from django.conf import settings
 from django.utils import timezone
 
-PRICE = 199                 # taka, for one year
 DAYS = 365
 FREE_EXAMS_PER_WEEK = 2
 FREE_QUESTIONS = 100        # per subject and question type (MCQ / CQ / SQ) on the Free plan
 MODEL_TEST_SHARE = 0.4      # of every chapter's questions (each type): held back for model tests only
+
+
+def pricing():
+    """(price to pay, struck-through original price or None, offer end time or None), in taka,
+    from the admin-edited row. An offer past its end time no longer applies."""
+    from .models import PremiumPlan
+    plan = PremiumPlan.objects.first() or PremiumPlan()
+    expired = plan.offer_ends and plan.offer_ends <= timezone.now()
+    if plan.offer_on and plan.price < plan.original_price and not expired:
+        return plan.price, plan.original_price, plan.offer_ends
+    return plan.original_price, None, None
 
 
 def active_subscription(user):

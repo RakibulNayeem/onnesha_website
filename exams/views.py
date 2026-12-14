@@ -81,7 +81,7 @@ def home(request):
     return render(request, "exams/home.html", {
         "tracks": tracks, "sources": sources,
         "hero_q": shown.filter(qtype=Question.MCQ).select_related("subject").order_by("?").first(),
-        "n_questions": shown.count(),
+        "n_questions": Question.objects.filter(status=Question.APPROVED).exclude(subject__track__slug__in=hidden).count(),
         "n_subjects": Subject.objects.exclude(track__slug__in=hidden).filter(MCQ_OK).distinct().count(),
         "n_banks": sources.count(),
         "n_tests": Exam.objects.filter(submitted_at__isnull=False).count(),
@@ -562,6 +562,7 @@ def profile(request):
         "can_panel": request.user.is_staff,
         "premium_until": getattr(plans.active_subscription(request.user), "ends_at", None),
         "is_premium": plans.is_premium(request.user), "exams_left": plans.exams_left(request.user) or 0,
+        "price": plans.pricing()[0],
         "mine": Question.objects.filter(author=request.user).count() if request.user.is_staff else 0,
         "drafts": Question.objects.filter(status=Question.DRAFT).count() if roles.can_approve(request.user) else 0})
 
@@ -588,13 +589,14 @@ def username_check(request):
 def premium(request):
     """Plans page: Free vs Premium, and the payment form (bKash / Nagad / Rocket + transaction id)."""
     user = request.user
+    price, was, until = plans.pricing()
     form = PaymentForm(request.POST or None, request.FILES or None)
     if request.method == "POST":
         if not user.is_authenticated:
             return redirect_to_login(request.get_full_path(), "account_login")
         if form.is_valid():
             sub = form.save(commit=False)
-            sub.user, sub.amount = user, plans.PRICE
+            sub.user, sub.amount = user, price
             sub.save()
             f = form.cleaned_data["proof"]
             PaymentProof.objects.create(subscription=sub, data=f.read(), content_type=f.detected_type,
@@ -603,7 +605,7 @@ def premium(request):
             return redirect("exam_premium")
     mine = list(user.subscriptions.all()[:5]) if user.is_authenticated else []
     return render(request, "exams/premium.html", {
-        "form": form, "price": plans.PRICE, "per_month": round(plans.PRICE / 12), "free_exams": plans.FREE_EXAMS_PER_WEEK, "free_questions": plans.FREE_QUESTIONS,
+        "form": form, "price": price, "was": was, "until": until, "per_month": round(price / 12), "free_exams": plans.FREE_EXAMS_PER_WEEK, "free_questions": plans.FREE_QUESTIONS,
         "active": plans.active_subscription(user), "pending": any(s.status == "pending" for s in mine),
         "mine": mine, "number": plans.pay_number()})
 

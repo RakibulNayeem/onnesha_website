@@ -248,6 +248,25 @@ class Profile(models.Model):
 
 
 
+class PremiumPlan(models.Model):
+    """The one editable Premium price (a single row, edited in the admin panel)."""
+    price = models.PositiveIntegerField("offer price (৳, one year)", default=199)
+    original_price = models.PositiveIntegerField("original price (৳)", default=499,
+                                                 help_text="Shown struck through while the offer is on.")
+    offer_on = models.BooleanField("limited-time offer", default=True,
+                                   help_text="On: students pay the offer price. Off: they pay the original price.")
+
+    offer_ends = models.DateTimeField("offer ends at", null=True, blank=True,
+                                      help_text="Optional. If set, the site counts down to this time and the offer stops then. Leave empty for an open-ended offer.")
+
+    class Meta:
+        verbose_name = "Premium price"
+        verbose_name_plural = "Premium price"
+
+    def __str__(self):
+        return f"৳{self.price} (was ৳{self.original_price})" if self.offer_on else f"৳{self.original_price}"
+
+
 class Subscription(models.Model):
     """A Premium purchase. Students pay by mobile banking and submit the transaction id;
     an admin approves it, which starts the year (see plans.py)."""

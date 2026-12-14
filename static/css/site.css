@@ -811,3 +811,5 @@ html[lang=en] .rules li::before{content:counter(r)}
 /* the footer logo link only covers the logo and name, so hovering the empty space beside it does nothing */
 .foot .brand{display:inline-flex;align-items:center;gap:.6rem;width:fit-content}
 .foot .brand img{flex:none}
+
+.plan .was{font-size:1.1rem;font-weight:600;color:var(--muted);text-decoration-thickness:2px}.badge-offer{display:inline-block;background:#fee2e2;color:#b91c1c;font-size:.74rem;font-weight:700;padding:.15rem .6rem;border-radius:99px}.plan .offer{margin:0}

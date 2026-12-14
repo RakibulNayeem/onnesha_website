@@ -270,7 +270,7 @@ def payments(request):
     if status in ("pending", "active", "rejected"):
         qs = qs.filter(status=status)
     return render(request, "panel/payments.html", {"nav": nav(request), "page": page(request, list(qs), 30),
-                                                    "status": status, "section": "payments", "price": plans.PRICE})
+                                                    "status": status, "section": "payments", "price": plans.pricing()[0]})
 
 
 @panel_view(roles.can_manage_users)

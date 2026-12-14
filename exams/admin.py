@@ -4,7 +4,7 @@ from django.contrib.auth.admin import UserAdmin as DjangoUserAdmin
 from django.contrib.auth.models import Group
 
 from . import roles
-from .models import Chapter, Profile, Question, Source, Subject, Track
+from .models import Chapter, PremiumPlan, Profile, Question, Source, Subject, Track
 
 admin.site.site_header = "অন্বেষা — প্রশ্ন প্যানেল"
 admin.site.site_title = "অন্বেষা প্যানেল"
@@ -145,3 +145,14 @@ class UserAdmin(DjangoUserAdmin):
         if db_field.name == "groups" and not request.user.is_superuser:
             kwargs["queryset"] = Group.objects.filter(name__in=[roles.TEACHER, roles.MODERATOR])
         return super().formfield_for_manytomany(db_field, request, **kwargs)
+
+
+@admin.register(PremiumPlan)
+class PremiumPlanAdmin(admin.ModelAdmin):
+    list_display = ("__str__", "price", "original_price", "offer_on")
+
+    def has_add_permission(self, request):
+        return not PremiumPlan.objects.exists()
+
+    def has_delete_permission(self, request, obj=None):
+        return False
