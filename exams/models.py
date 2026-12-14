@@ -7,13 +7,16 @@ from django.utils import timezone
 
 OPTION_KEYS = ("a", "b", "c", "d")
 
-# Which exam references students see on a question: board papers ("ঢা. বো.'২৩", "ঢা’২১", "কু, চ, ব, রা’১৮")
-# and university admission tests with their session ("BUET'10-11", "RU 23-24", "বুয়েট’১০-১১").
-# Anything else (guide and question-bank books, school test papers, "মূল বইয়ের প্রশ্ন") is never shown.
+# Which exam references students see on a question: board papers ("ঢা. বো.'২৩", "ঢা’২১", "কু, চ, ব, রা’১৮"),
+# university admission tests with their session ("BUET'10-11", "RU 23-24", "বুয়েট’১০-১১") and school or
+# college test papers ("ভিকারুননিসা নূন স্কুল এন্ড কলেজ"). Anything else (guide and question-bank books,
+# "মূল বইয়ের প্রশ্ন", "সম্ভাব্য প্রশ্ন") is never shown.
 _BOARD_REF = re.compile(r"বো[.'’]|বোর্ড|^(?:(?:ঢা|রা|য|কু|চ|ব|সি|দি|ম|মা|মাদ্রাসা)\.?\s*,?\s*)+['’]\s*[০-৯0-9]")
 _UNI_REF = re.compile(r"^[^\s'’]+\.?\s*['’ ]\s*[০-৯0-9]{2}\s*-\s*[০-৯0-9]{2}"           # any name with a session
                       r"|^(?:[A-Z]{2,}[a-zA-Z]*|ঢাবি|জাবি|রাবি|চবি|খুবি|ইবি|শাবিপ্রবি|বুয়েট|রুয়েট|কুয়েট|চুয়েট)\s*['’]\s*[০-৯0-9]{2}")
-SHOWN_SOURCE_KINDS = ("board", "university", "job")
+_SCHOOL_REF = re.compile(r"স্কুল|কলেজ|বিদ্যালয়|বিদ্যাপীঠ|একাডেমি|মাদ্রাসা|মাদরাসা|ইনস্টিটিউট|School|College|Academy", re.I)
+_BOOK_WORDS = re.compile(r"গাইড|প্রশ্নব্যাংক|বই|উদ্ভাস|নিউটন|অন্বেষা|পাঞ্জেরী|লেকচার|অনুশীলন|মডেল টেস্ট|প্র্যাকটিস")
+SHOWN_SOURCE_KINDS = ("board", "university", "school", "madrasa", "job")
 
 
 class Track(models.Model):
@@ -114,9 +117,10 @@ class Question(models.Model):
 
     @property
     def exam_tag(self):
-        """The 'where it appeared' tag for students: only board and university exam references."""
+        """The 'where it appeared' tag for students: only board, university and school/college exams."""
         refs = [p.strip() for p in self.refs.split(";")]
-        keep = [p for p in refs if p and (_BOARD_REF.search(p) or _UNI_REF.search(p))]
+        keep = [p for p in refs if p and (_BOARD_REF.search(p) or _UNI_REF.search(p)
+                                          or (_SCHOOL_REF.search(p) and not _BOOK_WORDS.search(p)))]
         if keep:
             return "; ".join(keep)
         if not self.refs.strip() and self.source_id and self.source.kind in SHOWN_SOURCE_KINDS:

@@ -560,7 +560,7 @@ def png(name="slip.png", body=b"\x89PNG\r\n\x1a\n" + b"0" * 50):
 
 
 class ExamTag(TestCase):
-    def test_only_board_and_university_references_are_shown(self):
+    def test_only_board_university_and_school_exams_are_shown(self):
         track = Track.objects.create(name="SSC", slug="ssc6", kind="academic")
         subj = Subject.objects.create(track=track, name="Physics")
         guide = Source.objects.create(name="নিউটন গাইড প্রশ্নব্যাংক ২০২৬ — অধ্যায় ১", kind="other")
@@ -570,7 +570,9 @@ class ExamTag(TestCase):
         q.source = board
         self.assertEqual(q.exam_tag, "ঢাকা বোর্ড ২০২৫")
         q.refs = "ঢা. বো.'২৩; মূল বইয়ের প্রশ্ন; পাবনা ক্যাডেট কলেজ; কু, চ, ব, রা’১৮; BUET'10-11; বুয়েট’১০-১১; RU 23-24; চ. বো'২১"
-        self.assertEqual(q.exam_tag, "ঢা. বো.'২৩; কু, চ, ব, রা’১৮; BUET'10-11; বুয়েট’১০-১১; RU 23-24; চ. বো'২১")
+        self.assertEqual(q.exam_tag, "ঢা. বো.'২৩; পাবনা ক্যাডেট কলেজ; কু, চ, ব, রা’১৮; BUET'10-11; বুয়েট’১০-১১; RU 23-24; চ. বো'২১")
+        q.refs = "উদ্ভাস কলেজ প্রশ্নব্যাংক; ভিকারুননিসা নূন স্কুল এন্ড কলেজ, ঢাকা"            # a book named like a college stays hidden
+        self.assertEqual(q.exam_tag, "ভিকারুননিসা নূন স্কুল এন্ড কলেজ, ঢাকা")
         q.refs = "সম্ভাব্য প্রশ্ন"                                               # refs with nothing to show: no tag at all
         self.assertEqual(q.exam_tag, "")
 
