@@ -1,4 +1,4 @@
-"""Hold back 40% of every chapter's questions (MCQ, CQ and SQ separately) for model tests only.
+"""Hold back exactly 40% of every chapter's questions (MCQ, CQ and SQ separately) for model tests only.
 
     python manage.py reserve_model_tests
 
@@ -10,8 +10,8 @@ from exams import plans
 
 
 class Command(BaseCommand):
-    help = "Hold back 40% of each chapter's questions, per type, for model tests."
+    help = "Hold back exactly 40% of each chapter's questions, per type, for model tests."
 
     def handle(self, *args, **opts):
         n = plans.reserve_for_model_tests()
-        self.stdout.write(self.style.SUCCESS(f"{n} more questions held back for model tests"))
+        self.stdout.write(self.style.SUCCESS(f"{n} questions moved to keep every chapter at 40% held back for model tests"))

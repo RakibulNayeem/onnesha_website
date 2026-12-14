@@ -57,8 +57,10 @@ class Command(BaseCommand):
                 Question.objects.update_or_create(
                     subject=subject, chapter=chapter, text=text.replace(" ¶ ", "\n"), qtype=Question.SQ,
                     defaults=dict(source=source, refs=refs, explanation=solution.replace(" ¶ ", "\n"),
-                                  status=Question.APPROVED, reserved=reserved))
+                                  status=Question.APPROVED),
+                    create_defaults=dict(source=source, refs=refs, explanation=solution.replace(" ¶ ", "\n"),
+                                  status=Question.APPROVED, reserved=reserved))   # @reserved only marks new questions; reserve_for_model_tests keeps the 40% after that
             total += len(rows)
             self.stdout.write(f"{path}: {len(rows)} SQs -> {subject.name} / {cname}")
-        held = plans.reserve_for_model_tests(touched)   # re-imports reset the flag, so top the share up again
-        self.stdout.write(self.style.SUCCESS(f"done: {total} SQs imported, {held} held back for model tests"))
+        held = plans.reserve_for_model_tests(touched)   # keep every chapter at 40% held back
+        self.stdout.write(self.style.SUCCESS(f"done: {total} SQs imported, {held} moved to keep 40% held back for model tests"))

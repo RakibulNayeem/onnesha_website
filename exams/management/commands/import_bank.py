@@ -117,9 +117,10 @@ class Command(BaseCommand):
                     Question.objects.update_or_create(
                         subject=subject, chapter=chapter, text=text, qtype=Question.MCQ,
                         option_a=opts_[0], option_b=opts_[1], option_c=opts_[2], option_d=opts_[3],
-                        defaults=dict(source=source, refs=refs, correct=ans, explanation=expl, status=Question.APPROVED, reserved=reserved))
+                        defaults=dict(source=source, refs=refs, correct=ans, explanation=expl, status=Question.APPROVED),
+                        create_defaults=dict(source=source, refs=refs, correct=ans, explanation=expl, status=Question.APPROVED, reserved=reserved))   # @reserved only marks new questions; reserve_for_model_tests keeps the 40% after that
                 kept += 1
             total += kept
             self.stdout.write(f"{path}: {kept} questions -> {subject.name} / {cname}")
-        held = 0 if opts["dry_run"] else plans.reserve_for_model_tests(touched)   # re-imports reset the flag
-        self.stdout.write(self.style.SUCCESS(f"done: {total} imported, {skipped} skipped, {held} held back for model tests"))
+        held = 0 if opts["dry_run"] else plans.reserve_for_model_tests(touched)   # keep every chapter at 40% held back
+        self.stdout.write(self.style.SUCCESS(f"done: {total} imported, {skipped} skipped, {held} moved to keep 40% held back for model tests"))

@@ -75,12 +75,19 @@ def free_question_ids(subject_ids):
     return free
 
 
+def _spread(ids, k):
+    """k of `ids`, evenly spaced through the list (the same ones every time)."""
+    m = len(ids)
+    return [pk for i, pk in enumerate(ids) if (i + 1) * k // m > i * k // m] if k > 0 else []
+
+
 def reserve_for_model_tests(subject_ids=None, Question=None):
-    """Hold back at least MODEL_TEST_SHARE of every chapter's approved questions, for each type
-    (MCQ / CQ / SQ), so they appear only in model tests, never in the bank or practice. Questions
-    already held back (the @reserved model-test files) stay held back and count towards the share.
-    The extra ones are spread evenly through the chapter by id, so re-running picks the same ones.
-    `Question` may be passed in (a data migration's historical model). Returns how many were added."""
+    """Hold back exactly MODEL_TEST_SHARE (40%, rounded) of every chapter's approved questions, for each
+    type (MCQ / CQ / SQ): those appear only in model tests, never in the bank or practice. A chapter
+    below the share has open questions held back; one above it has held-back questions released.
+    Either way the change is spread evenly through the chapter by id, and questions already on the
+    right side stay put, so running it again changes nothing. `Question` may be passed in (a data
+    migration's historical model). Returns how many questions changed."""
     if Question is None:
         from .models import Question
     qs = Question.objects.filter(status="approved")
@@ -89,18 +96,15 @@ def reserve_for_model_tests(subject_ids=None, Question=None):
     groups = {}
     rows = qs.order_by("id").values_list("id", "subject_id", "chapter_id", "qtype", "reserved")
     for pk, subject, chapter, qtype, reserved in rows:
-        g = groups.setdefault((subject, chapter, qtype), [0, []])
-        if reserved:
-            g[0] += 1
-        else:
-            g[1].append(pk)
-    picked = []
+        groups.setdefault((subject, chapter, qtype), ([], []))[0 if reserved else 1].append(pk)
+    hold, release = [], []
     for held, open_ in groups.values():
-        need = round((held + len(open_)) * MODEL_TEST_SHARE) - held
-        if need <= 0:
-            continue
-        m = len(open_)                    # every (m/need)-th open question, evenly through the chapter
-        picked += [pk for i, pk in enumerate(open_) if (i + 1) * need // m > i * need // m]
-    for i in range(0, len(picked), 500):
-        Question.objects.filter(pk__in=picked[i:i + 500]).update(reserved=True)
-    return len(picked)
+        extra = len(held) - round((len(held) + len(open_)) * MODEL_TEST_SHARE)
+        if extra > 0:
+            release += _spread(held, extra)
+        else:
+            hold += _spread(open_, -extra)
+    for ids, flag in ((hold, True), (release, False)):
+        for i in range(0, len(ids), 500):
+            Question.objects.filter(pk__in=ids[i:i + 500]).update(reserved=flag)
+    return len(hold) + len(release)

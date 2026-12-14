@@ -69,8 +69,9 @@ class Command(BaseCommand):
                 source, _ = Source.objects.get_or_create(name=name, defaults={"kind": kind, "year": year})
                 Question.objects.update_or_create(
                     subject=subject, chapter=chapter, text=c["stem"], qtype=Question.CQ,
-                    defaults=dict(source=source, refs=c["refs"], parts=c["parts"], status=Question.APPROVED, reserved=reserved))
+                    defaults=dict(source=source, refs=c["refs"], parts=c["parts"], status=Question.APPROVED),
+                    create_defaults=dict(source=source, refs=c["refs"], parts=c["parts"], status=Question.APPROVED, reserved=reserved))   # @reserved only marks new questions; reserve_for_model_tests keeps the 40% after that
             total += len(cqs)
             self.stdout.write(f"{path}: {len(cqs)} CQs -> {subject.name} / {cname}")
-        held = plans.reserve_for_model_tests(touched)   # re-imports reset the flag, so top the share up again
-        self.stdout.write(self.style.SUCCESS(f"done: {total} CQs imported, {held} held back for model tests"))
+        held = plans.reserve_for_model_tests(touched)   # keep every chapter at 40% held back
+        self.stdout.write(self.style.SUCCESS(f"done: {total} CQs imported, {held} moved to keep 40% held back for model tests"))

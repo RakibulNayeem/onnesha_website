@@ -9,6 +9,14 @@ from .models import Chapter, Exam, Profile, Question, Source, Subject, Track
 User = get_user_model()
 
 
+def assert_model_share(test, qs):
+    """Every chapter holds back exactly 40% (rounded) of each question type for model tests."""
+    for t in ("mcq", "cq", "sq"):
+        for ch in qs.filter(qtype=t).values_list("chapter", flat=True).distinct():
+            rows = qs.filter(qtype=t, chapter=ch)
+            test.assertEqual(rows.filter(reserved=True).count(), round(rows.count() * 0.4), (t, ch))
+
+
 def mcq(subject, n, chapter=None, source=None, correct="b", status="approved"):
     return Question.objects.create(
         subject=subject, chapter=chapter, source=source, qtype="mcq", text=f"Q{n}",
@@ -376,12 +384,12 @@ class ShortQuestions(TestCase):
         call_command("import_sq", str(data / "sq02.txt"), str(data / "mt01_sq.txt"), stdout=__import__("io").StringIO())
         call_command("import_sq", str(data / "sq02.txt"), stdout=__import__("io").StringIO())      # re-run: no duplicates
         self.assertEqual(Question.objects.filter(qtype="sq").count(), 25)
-        self.assertEqual(Question.objects.filter(qtype="sq", reserved=False).count(), 6)    # 40% of the 10 bank SQs held back
-        self.assertEqual(Question.objects.filter(qtype="sq", reserved=True).count(), 15 + 4)
+        assert_model_share(self, Question.objects.all())                   # model-test file or bank: 40% held back
         self.client.force_login(User.objects.create_user("q", "q@x.com", "pw12345!"))
         page = self.client.get(reverse("exam_practice") + f"?subject={Question.objects.filter(qtype='sq').first().subject_id}&type=sq")
-        self.assertEqual({q.pk for q in page.context["page"]},             # exactly the open bank SQs, with solutions
-                         set(Question.objects.filter(qtype="sq", reserved=False).values_list("pk", flat=True)))
+        open_ = set(Question.objects.filter(qtype="sq", reserved=False).values_list("pk", flat=True))
+        self.assertEqual(page.context["page"].paginator.count, len(open_))   # exactly the open SQs, with solutions
+        self.assertLessEqual({q.pk for q in page.context["page"]}, open_)
         self.assertNotContains(page, "ক্রমিক সমানুপাতী বলতে কী বুঝ?")     # a model-test SQ never does
         self.assertEqual(self.client.get(reverse("exam_cq") + "?type=cq").status_code, 302)    # old page redirects to practice
 
@@ -400,12 +408,9 @@ class ChemistryData(TestCase):
         chem = Question.objects.filter(subject__name="রসায়ন")
         self.assertEqual(chem.filter(qtype="mcq").count(), 770 + 143 + 45)      # bank + practice-test + model-test MCQs; 3 board repeats collapse
         self.assertEqual(chem.filter(qtype="sq").count(), 251 + 14)
-        for t in ("mcq", "cq", "sq"):                                          # every chapter: at least 40% held back, per type
-            for ch in chem.filter(qtype=t).values_list("chapter", flat=True).distinct():
-                rows = chem.filter(qtype=t, chapter=ch)
-                self.assertGreaterEqual(rows.filter(reserved=True).count(), round(rows.count() * 0.4) - 0, (t, ch))
-        self.assertEqual(chem.filter(qtype="mcq", reserved=False).count(), 548)  # stable across re-imports
-        self.assertEqual(chem.filter(qtype="mcq", reserved=False).values("chapter").distinct().count(), 6)
+        assert_model_share(self, chem)
+        self.assertEqual(chem.filter(qtype="mcq", reserved=False).count(), 575)  # stable across re-imports
+        self.assertEqual(chem.filter(qtype="mcq", reserved=False).values("chapter").distinct().count(), 7)   # the model-test-only chapter opens too
         for q in chem.filter(qtype="mcq"):
             self.assertIn(q.correct, "abcd")
             self.assertTrue(all([q.option_a, q.option_b, q.option_c, q.option_d]))
@@ -425,7 +430,7 @@ class BiologyData(TestCase):
         self.assertEqual(bio.filter(qtype="mcq").count(), 125 + 50)           # 5 chapter tests of 25 + the mixed test
         self.assertEqual(bio.filter(qtype="sq").count(), 35 + 8)
         self.assertEqual(bio.filter(qtype="cq").count(), 34 + 3)              # ch4 CQ 4 is incomplete in the source
-        self.assertFalse(bio.filter(reserved=False).exists())                 # model tests: never in the bank or practice
+        assert_model_share(self, bio)                                          # imported as model tests: 60% opens to practice
         self.assertEqual(bio.filter(qtype="mcq").values("chapter").distinct().count(), 5)
         for q in bio.filter(qtype="cq"):
             self.assertEqual([p["marks"] for p in q.parts], [1, 2, 3, 4])
@@ -435,7 +440,8 @@ class BiologyData(TestCase):
         subj = bio.first().subject
         self.client.force_login(User.objects.create_user("b", "b@x.com", "pw12345!"))
         page = self.client.get(reverse("exam_practice") + f"?subject={subj.id}")
-        self.assertEqual(page.context["page"].paginator.count, 0)
+        self.assertEqual(page.context["page"].paginator.count,              # Free plan: up to 100 open questions
+                         min(100, bio.filter(qtype="mcq", reserved=False).count()))
         r = self.client.post(reverse("exam_build"), {"subjects": [subj.id], "count": 25})
         self.assertEqual(Exam.objects.get().items.count(), 25)                # held-back questions fill the test
         self.assertRedirects(r, reverse("exam_take", args=[Exam.objects.get().pk]), fetch_redirect_response=False)
@@ -595,6 +601,9 @@ class ModelTestShare(TestCase):
         self.assertEqual(plans.reserve_for_model_tests(), 4)
         self.assertEqual(set(Question.objects.filter(reserved=True).values_list("id", flat=True)), first)
         self.assertEqual(plans.reserve_for_model_tests(), 0)                       # nothing more to do
+        Question.objects.filter(pk__in=[q.pk for q in a]).update(reserved=True)   # a chapter imported as a model test
+        self.assertEqual(plans.reserve_for_model_tests(), 6)                       # 60% released to practice
+        self.assertEqual(held(a), 4)
 
     def test_chapter_lists_follow_the_book_order(self):
         track = Track.objects.create(name="SSC", slug="ssc5", kind="academic")
