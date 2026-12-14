@@ -47,12 +47,12 @@ def exams_left(user):
     return week_left(user)
 
 
-def approve(sub):
-    """Start (or extend, when already Premium) the year for a paid subscription."""
+def approve(sub, days=DAYS):
+    """Start (or extend, when already Premium) Premium for a subscription: a year unless told otherwise."""
     now = timezone.now()
     current = active_subscription(sub.user)
     begin = current.ends_at if current and current.pk != sub.pk else now
-    sub.status, sub.starts_at, sub.ends_at = "active", begin, begin + timedelta(days=DAYS)
+    sub.status, sub.starts_at, sub.ends_at = "active", begin, begin + timedelta(days=days)
     sub.save(update_fields=["status", "starts_at", "ends_at"])
 
 
@@ -118,3 +118,16 @@ def reserve_for_model_tests(subject_ids=None, Question=None):
         for i in range(0, len(ids), 500):
             Question.objects.filter(pk__in=ids[i:i + 500]).update(reserved=flag)
     return len(hold) + len(release)
+
+
+def grant(user, days):
+    """Staff gives a student `days` of Premium (after any current period), without a payment."""
+    from .models import Subscription
+    sub = Subscription.objects.create(user=user, method="admin", amount=0, status=Subscription.PENDING)
+    approve(sub, days)
+    return sub
+
+
+def revoke(user):
+    """End the student's Premium now."""
+    user.subscriptions.filter(status="active", ends_at__gt=timezone.now()).update(ends_at=timezone.now())

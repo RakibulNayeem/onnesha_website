@@ -959,3 +959,22 @@ class PanelPriceEdit(TestCase):
         self.assertEqual(plans.pricing(), (149, 399, None))
         bad = self.client.post(reverse("panel_pricing"), {"price": 500, "original_price": 399, "offer_on": "on"})
         self.assertContains(bad, "must be lower")
+
+
+class PanelStudents(TestCase):
+    def test_grant_and_revoke_premium(self):
+        from django.contrib.auth import get_user_model
+        from . import plans
+        U = get_user_model()
+        boss = U.objects.create_user("boss", password="x", is_staff=True, is_superuser=True)
+        stu = U.objects.create_user("stu", password="x")
+        self.client.force_login(boss)
+        self.assertContains(self.client.get(reverse("panel_students")), "stu")
+        self.assertNotContains(self.client.get(reverse("panel_users") + "?q=stu"), "stu</b>")
+        self.client.post(reverse("panel_students"), {"id": stu.pk, "do": "grant", "days": "30"})
+        self.assertTrue(plans.is_premium(stu))
+        self.assertContains(self.client.get(reverse("panel_students") + "?plan=premium"), "stu")
+        self.client.post(reverse("panel_students"), {"id": stu.pk, "do": "revoke"})
+        self.assertFalse(plans.is_premium(stu))
+        self.client.post(reverse("panel_students"), {"id": boss.pk, "do": "grant", "days": "30"})
+        self.assertEqual(boss.subscriptions.count(), 0)

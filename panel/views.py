@@ -6,7 +6,7 @@ from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.views import redirect_to_login
 from django.core.paginator import Paginator
-from django.db.models import Count, ProtectedError, Q
+from django.db.models import Count, Exists, OuterRef, ProtectedError, Q
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -231,10 +231,50 @@ def users(request):
     if q:
         qs = qs.filter(Q(username__icontains=q) | Q(email__icontains=q) | Q(first_name__icontains=q) | Q(last_name__icontains=q))
     rows = [(u, ROLE_NAMES[roles.role(u)], roles.can_manage_user(request.user, u)) for u in qs]
+    rows = [x for x in rows if x[1] != ROLE_NAMES[None]]      # students have their own tab
     if r:
         rows = [x for x in rows if x[1].lower() == r]
     return render(request, "panel/users.html", {"nav": nav(request), "page": page(request, rows, 30), "q": q, "role_f": r, "section": "users",
-                                                "role_names": [v for v in ROLE_NAMES.values()]})
+                                                "role_names": [v for k, v in ROLE_NAMES.items() if k]})
+
+
+@panel_view(roles.can_manage_users)
+def students(request):
+    """Everyone who is just a student, with their plan. Staff can give or end Premium here."""
+    now = timezone.now()
+    if request.method == "POST":
+        u = get_object_or_404(User, pk=request.POST.get("id"))
+        if roles.role(u) is not None or u.is_staff:
+            messages.error(request, "Only students are managed here.")
+        elif request.POST.get("do") == "grant":
+            try:
+                days = int(request.POST.get("days", ""))
+            except ValueError:
+                days = 0
+            if 1 <= days <= 3650:
+                sub = plans.grant(u, days)
+                messages.success(request, f"{u.username} is Premium until {sub.ends_at:%d %b %Y}.")
+            else:
+                messages.error(request, "Enter a number of days between 1 and 3650.")
+        elif request.POST.get("do") == "revoke":
+            plans.revoke(u)
+            messages.info(request, f"{u.username} is back on the Free plan.")
+        return redirect(request.get_full_path())
+    live = Subscription.objects.filter(user=OuterRef("pk"), status=Subscription.ACTIVE, ends_at__gt=now)
+    qs = (User.objects.filter(is_superuser=False, is_staff=False, groups__isnull=True)
+          .annotate(tests=Count("exams", distinct=True), premium=Exists(live)).order_by("-date_joined"))
+    q, plan = request.GET.get("q", "").strip(), request.GET.get("plan", "")
+    if q:
+        qs = qs.filter(Q(username__icontains=q) | Q(email__icontains=q) | Q(first_name__icontains=q) | Q(last_name__icontains=q))
+    if plan in ("premium", "free"):
+        qs = qs.filter(premium=(plan == "premium"))
+    pg = page(request, qs, 30)
+    rows = list(pg)
+    until = {s.user_id: s.ends_at for s in Subscription.objects.filter(user__in=rows, status=Subscription.ACTIVE, ends_at__gt=now).order_by("ends_at")}
+    for u in rows:
+        u.premium_until = until.get(u.pk)
+    return render(request, "panel/students.html", {"nav": nav(request), "page": pg, "rows": rows, "q": q, "plan_f": plan, "section": "students",
+                                                    "n_premium": Subscription.objects.filter(status=Subscription.ACTIVE, ends_at__gt=now).values("user").distinct().count()})
 
 
 @panel_view(roles.can_manage_users)
