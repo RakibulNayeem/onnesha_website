@@ -13,6 +13,7 @@ urlpatterns = [
     path("content/<str:kind>/<int:pk>/", views.content_edit, name="panel_content_edit"),
     path("content/<str:kind>/<int:pk>/delete/", views.content_delete, name="panel_content_delete"),
     path("users/", views.users, name="panel_users"),
+    path("pricing/", views.pricing, name="panel_pricing"),
     path("payments/", views.payments, name="panel_payments"),
     path("payments/<int:pk>/receipt/", views.payment_proof, name="panel_payment_proof"),
     path("users/new/", views.user_edit, name="panel_user_new"),

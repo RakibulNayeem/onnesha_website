@@ -954,8 +954,8 @@ class PanelPriceEdit(TestCase):
         from . import plans
         u = get_user_model().objects.create_user("boss", password="x", is_staff=True, is_superuser=True)
         self.client.force_login(u)
-        r = self.client.post(reverse("panel_payments"), {"price": 149, "original_price": 399, "offer_on": "on", "offer_ends": ""})
+        r = self.client.post(reverse("panel_pricing"), {"price": 149, "original_price": 399, "offer_on": "on", "offer_ends": ""})
         self.assertEqual(r.status_code, 302)
         self.assertEqual(plans.pricing(), (149, 399, None))
-        bad = self.client.post(reverse("panel_payments"), {"price": 500, "original_price": 399, "offer_on": "on"})
+        bad = self.client.post(reverse("panel_pricing"), {"price": 500, "original_price": 399, "offer_on": "on"})
         self.assertContains(bad, "must be lower")

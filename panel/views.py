@@ -254,14 +254,7 @@ def user_edit(request, pk=None):
 @panel_view(roles.can_manage_users)
 def payments(request):
     """Premium payments students have submitted. Approving starts their year."""
-    plan = PremiumPlan.objects.first() or PremiumPlan()
-    price_form = PremiumPlanForm(request.POST or None, instance=plan)
-    if request.method == "POST" and "price" in request.POST:
-        if price_form.is_valid():
-            price_form.save()
-            messages.success(request, "Premium price saved.")
-            return redirect(request.get_full_path())
-    elif request.method == "POST":
+    if request.method == "POST":
         sub = get_object_or_404(Subscription, pk=request.POST.get("id"))
         if sub.status == Subscription.PENDING:
             if request.POST.get("do") == "approve":
@@ -277,7 +270,18 @@ def payments(request):
     if status in ("pending", "active", "rejected"):
         qs = qs.filter(status=status)
     return render(request, "panel/payments.html", {"nav": nav(request), "page": page(request, list(qs), 30),
-                                                    "status": status, "section": "payments", "price": plans.pricing()[0], "price_form": price_form})
+                                                    "status": status, "section": "payments", "price": plans.pricing()[0]})
+
+
+@panel_view(roles.can_manage_users)
+def pricing(request):
+    """The Premium price: offer price, original price and an optional offer end time."""
+    form = PremiumPlanForm(request.POST or None, instance=PremiumPlan.objects.first() or PremiumPlan())
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "Premium price saved.")
+        return redirect("panel_pricing")
+    return render(request, "panel/pricing.html", {"nav": nav(request), "form": form, "section": "pricing"})
 
 
 @panel_view(roles.can_manage_users)

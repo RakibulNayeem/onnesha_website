@@ -1,12 +1,6 @@
 {% extends "panel/base.html" %}{% block title %}Premium payments{% endblock %}
 {% block body %}
 <header class="phead"><div><h1>Premium payments</h1><p class="muted">Students pay ৳{{ price }} by bKash, Nagad or Rocket and upload a receipt (transaction id is optional). Open the receipt and check the payment in your wallet, then approve. Approving starts a 365-day Premium year (added after any current one).</p></div></header>
-<form method="post" class="pcard" autocomplete="off">{% csrf_token %}<h2 style="margin-top:0">Premium price</h2>{% if price_form.non_field_errors %}<div class="perr">{{ price_form.non_field_errors }}</div>{% endif %}
-  <div class="prow2">{% include "panel/_field.html" with f=price_form.price %}{% include "panel/_field.html" with f=price_form.original_price %}</div>
-  <label class="pcheck"><input type="checkbox" name="offer_on" {% if price_form.offer_on.value %}checked{% endif %}> {{ price_form.offer_on.label }}</label>
-  {% include "panel/_field.html" with f=price_form.offer_ends %}
-  <p class="muted" style="font-size:.88rem">The site shows the original price struck through next to the offer price. With an end time, students see a countdown and the offer stops then; with no end time it just says "limited-time offer". Untick the offer to charge the original price.</p>
-  <div class="pbtns"><button class="btn pri">Save price</button></div></form>
 <form method="get" class="pfilters"><select name="status" onchange="this.form.submit()">
   <option value="pending" {% if status == 'pending' %}selected{% endif %}>Waiting for approval</option><option value="active" {% if status == 'active' %}selected{% endif %}>Active</option><option value="rejected" {% if status == 'rejected' %}selected{% endif %}>Rejected</option><option value="all" {% if status == 'all' %}selected{% endif %}>All</option></select></form>
 <div class="pcard flush"><table class="ptable"><thead><tr><th>Student</th><th>Payment</th><th>Status</th><th>Valid</th><th></th></tr></thead><tbody>
