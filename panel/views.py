@@ -93,7 +93,7 @@ def questions(request):
             qs = qs.filter(**{col: f[key]})
     params = request.GET.copy(); params.pop("page", None)
     ctx = {"nav": nav(request), "page": page(request, qs.order_by("-id")), "f": f, "qs": params.urlencode(), "section": "questions",
-           "subjects": Subject.objects.select_related("track"), "chapters": Chapter.objects.filter(subject_id=f["subject"]) if f["subject"].isdigit() else [],
+           "subjects": Subject.objects.select_related("track"), "chapters": Chapter.objects.filter(subject_id=f["subject"]).order_by("order", "name") if f["subject"].isdigit() else [],
            "sources": Source.objects.all(), "authors": User.objects.filter(questions__isnull=False).distinct() if roles.can_approve(user) else []}
     return render(request, "panel/questions.html", ctx)
 
@@ -183,7 +183,7 @@ def _rows(kind):
         qs = Subject.objects.select_related("track").annotate(c=Count("chapters", distinct=True), n=Count("questions", distinct=True))
         return ["Name", "Track", "Chapters", "Questions"], [(o, [o.name, o.track.name, o.c, o.n]) for o in qs]
     if kind == "chapters":
-        qs = Chapter.objects.select_related("subject__track").annotate(n=Count("questions"))
+        qs = Chapter.objects.select_related("subject__track").annotate(n=Count("questions")).order_by("subject__track__order", "subject__name", "order", "name")
         return ["Name", "Subject", "Order", "Questions"], [(o, [o.name, o.subject.name, o.order, o.n]) for o in qs]
     qs = Source.objects.annotate(n=Count("questions")).order_by("kind", "-year", "name")
     return ["Name", "Kind", "Year", "Logo", "Questions"], [(o, [o.name, o.get_kind_display(), o.year or "", o.logo or "", o.n]) for o in qs]

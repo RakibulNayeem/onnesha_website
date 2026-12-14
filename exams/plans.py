@@ -6,9 +6,9 @@ from django.utils import timezone
 
 PRICE = 199                 # taka, for one year
 DAYS = 365
-FREE_EXAMS_PER_WEEK = 1
-FREE_EXAMS_PER_MONTH = 3
+FREE_EXAMS_PER_WEEK = 2
 FREE_QUESTIONS = 100        # per subject and question type (MCQ / CQ / SQ) on the Free plan
+MODEL_TEST_SHARE = 0.4      # of every chapter's questions (each type): held back for model tests only
 
 
 def active_subscription(user):
@@ -30,17 +30,11 @@ def week_left(user):
     return _left(user, FREE_EXAMS_PER_WEEK, timezone.now() - timedelta(days=7))
 
 
-def month_left(user):
-    start = timezone.now().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-    return _left(user, FREE_EXAMS_PER_MONTH, start)
-
-
 def exams_left(user):
-    """Timed exams a Free student can still start: 1 per rolling week and 3 per calendar month,
-    whichever runs out first (None = unlimited)."""
+    """Timed exams a Free student can still start: 2 per rolling week (None = unlimited)."""
     if is_premium(user):
         return None
-    return min(week_left(user), month_left(user))
+    return week_left(user)
 
 
 def approve(sub):
@@ -79,3 +73,34 @@ def free_question_ids(subject_ids):
                 if picked == FREE_QUESTIONS:
                     break
     return free
+
+
+def reserve_for_model_tests(subject_ids=None, Question=None):
+    """Hold back at least MODEL_TEST_SHARE of every chapter's approved questions, for each type
+    (MCQ / CQ / SQ), so they appear only in model tests, never in the bank or practice. Questions
+    already held back (the @reserved model-test files) stay held back and count towards the share.
+    The extra ones are spread evenly through the chapter by id, so re-running picks the same ones.
+    `Question` may be passed in (a data migration's historical model). Returns how many were added."""
+    if Question is None:
+        from .models import Question
+    qs = Question.objects.filter(status="approved")
+    if subject_ids is not None:
+        qs = qs.filter(subject_id__in=list(subject_ids))
+    groups = {}
+    rows = qs.order_by("id").values_list("id", "subject_id", "chapter_id", "qtype", "reserved")
+    for pk, subject, chapter, qtype, reserved in rows:
+        g = groups.setdefault((subject, chapter, qtype), [0, []])
+        if reserved:
+            g[0] += 1
+        else:
+            g[1].append(pk)
+    picked = []
+    for held, open_ in groups.values():
+        need = round((held + len(open_)) * MODEL_TEST_SHARE) - held
+        if need <= 0:
+            continue
+        m = len(open_)                    # every (m/need)-th open question, evenly through the chapter
+        picked += [pk for i, pk in enumerate(open_) if (i + 1) * need // m > i * need // m]
+    for i in range(0, len(picked), 500):
+        Question.objects.filter(pk__in=picked[i:i + 500]).update(reserved=True)
+    return len(picked)

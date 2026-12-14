@@ -116,6 +116,12 @@ details.faq summary{cursor:pointer;font-weight:600;padding:.6rem 0;list-style:no
 details.faq summary::after{content:"+";font-size:1.4rem;line-height:1;color:var(--red)}
 details.faq[open] summary::after{content:"−"}
 details.faq p{color:var(--muted);padding-bottom:.7rem;font-size:.9rem}
+/* CQ parts: letter chip, question, then a round marks badge pinned beside the +/- */
+details.faq summary:has(.mk){align-items:center;gap:.75rem}
+.cqp{flex:1;display:flex;gap:.55rem;align-items:baseline;min-width:0}
+.cql{flex:none;color:var(--brand);font-weight:700;text-transform:lowercase}
+.cql::after{content:"."}
+.mk{flex:none;display:inline-grid;place-items:center;width:1.8rem;height:1.8rem;border-radius:50%;background:var(--brand-l);color:var(--brand);border:1px solid color-mix(in srgb,var(--brand) 35%,transparent);font-size:.82rem;font-weight:700;line-height:1}
 .cta{background:var(--brand);color:#fff;border-radius:var(--r);padding:1.2rem 1.2rem;display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
 [data-bs-theme="dark"] .cta{color:#1f1606}
 .cta h2{color:inherit;font-size:1.15rem;margin:0}.cta p{opacity:.85;margin:0;font-size:.9rem}

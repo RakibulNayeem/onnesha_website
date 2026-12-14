@@ -13,7 +13,8 @@ from pathlib import Path
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
-from exams.management.commands.import_bank import GENERAL_BANK, SEP, bank_for
+from exams.management.commands.import_bank import SEP, source_for
+from exams import plans
 from exams.models import Chapter, Question, Source, Subject, Track
 
 LETTERS = ["ক", "খ", "গ", "ঘ"]
@@ -29,6 +30,7 @@ class Command(BaseCommand):
     @transaction.atomic
     def handle(self, *args, **opts):
         total = 0
+        touched = set()
         for path in opts["files"]:
             head, cqs, cur = {}, [], None
             for n, line in enumerate(Path(path).read_text(encoding="utf-8").splitlines(), 1):
@@ -54,19 +56,21 @@ class Command(BaseCommand):
             tslug, tname, tkind = head["track"].split(" ", 2)
             track, _ = Track.objects.get_or_create(slug=tslug, defaults={"name": tname, "kind": tkind})
             subject, _ = Subject.objects.get_or_create(track=track, name=head["subject"])
+            touched.add(subject.pk)
             chapter, cname = None, "(no chapter)"
             if "chapter" in head:
                 order, cname = head["chapter"].split(" ", 1)
-                chapter, _ = Chapter.objects.get_or_create(subject=subject, name=cname, defaults={"order": int(order)})
+                chapter, _ = Chapter.objects.update_or_create(subject=subject, name=cname, defaults={"order": int(order)})   # the file's number (NCTB order) wins
             reserved = head.get("reserved") == "1"   # @reserved 1 -> held back for self-test exams
             for c in cqs:
                 if not c["parts"]:
                     raise CommandError(f"{path}:{c['n']}: Q{c['no']} has no parts")
-                name, year, kind = (head["bank"], 2026, "other") if "bank" in head else bank_for(c["refs"]) or (GENERAL_BANK, 2026, "other")
+                name, year, kind = source_for(head, c["refs"], tslug)
                 source, _ = Source.objects.get_or_create(name=name, defaults={"kind": kind, "year": year})
                 Question.objects.update_or_create(
                     subject=subject, chapter=chapter, text=c["stem"], qtype=Question.CQ,
                     defaults=dict(source=source, refs=c["refs"], parts=c["parts"], status=Question.APPROVED, reserved=reserved))
             total += len(cqs)
             self.stdout.write(f"{path}: {len(cqs)} CQs -> {subject.name} / {cname}")
-        self.stdout.write(self.style.SUCCESS(f"done: {total} CQs imported"))
+        held = plans.reserve_for_model_tests(touched)   # re-imports reset the flag, so top the share up again
+        self.stdout.write(self.style.SUCCESS(f"done: {total} CQs imported, {held} held back for model tests"))

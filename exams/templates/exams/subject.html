@@ -9,7 +9,7 @@
   {% for t in types %}<div class="tpanel" data-type="{{ t.type }}" {% if t.type != active %}hidden{% endif %}>
     <nav class="tabs-u" style="margin-bottom:1rem">{% for k, l, rows in t.tabs %}<a href="#" class="stab {% if forloop.first %}on{% endif %}" data-tab="{{ k }}">{{ l }}</a>{% endfor %}</nav>
     {% for k, l, rows in t.tabs %}<div class="spanel" data-tab="{{ k }}" {% if not forloop.first %}hidden{% endif %}>
-      {% if k == 'chapter' %}<div class="pcards wide">{% for r in rows %}<div class="pcard ycol {{ forloop.counter|tile }}"><span class="pno">{{ forloop.counter|bn }}</span><span class="pn"><b title="{{ r.name }}">{{ r.name }}</b><small>{{ r.n|bn }}{% t "টি প্রশ্ন" %}</small></span>
+      {% if k == 'chapter' %}<div class="pcards wide">{% for r in rows %}<div class="pcard ycol {{ forloop.counter|tile }}"><span class="pno">{{ r.no|default:forloop.counter|bn }}</span><span class="pn"><b title="{{ r.name }}">{{ r.name }}</b><small>{{ r.n|bn }}{% t "টি প্রশ্ন" %}</small></span>
         <a class="pb" title="{% t "প্র্যাকটিস" %}" href="{% url 'exam_practice' %}?subject={{ subject.pk }}&type={{ t.qtype }}{% if t.part != None %}&part={{ t.part }}{% endif %}&chapter={{ r.id }}"><i class="bi bi-pencil-square"></i></a>
         {% if t.part == None %}<form method="post" action="{% url 'exam_subject_type' subject.pk t.qtype %}" style="margin:0">{% csrf_token %}<input type="hidden" name="chapter" value="{{ r.id }}"><button class="pb on" title="{% t "পরীক্ষা" %}"><i class="bi bi-stopwatch"></i></button></form>{% endif %}</div>{% endfor %}</div>
       {% else %}{% regroup rows by year as years %}{% for y in years %}

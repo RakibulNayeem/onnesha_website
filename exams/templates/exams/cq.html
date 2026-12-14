@@ -13,7 +13,7 @@
     <div class="qmeta"><span class="tag hl">{{ q.subject.name }}</span>{% if q.chapter %}<span class="tag">{{ q.chapter.name }}</span>{% endif %}{% if q.source %}<span class="tag">{{ q.source.name }}</span>{% endif %}</div>
     <div class="qtext">{{ q.text|linebreaksbr }}</div>
     {% if q.qtype == 'sq' %}<details class="faq"><summary><span>{% t "সমাধান দেখো" %}</span></summary><p>{{ q.explanation|default:"মডেল উত্তর শীঘ্রই যোগ হবে।"|linebreaksbr }}</p></details>{% endif %}
-    {% for p in q.parts %}<details class="faq" style="margin-bottom:.5rem"><summary><span>{{ forloop.counter0|add:97|stringformat:"c" }}. {{ p.q }}</span><span class="tag">{{ p.marks|bn }}</span></summary><p>{{ p.answer|default:"মডেল উত্তর শীঘ্রই যোগ হবে।"|linebreaksbr }}</p></details>{% endfor %}
+    {% for p in q.parts %}<details class="faq" style="margin-bottom:.5rem"><summary><span class="cqp"><b class="cql">{{ forloop.counter0|add:97|stringformat:"c" }}</b><span>{{ p.q }}</span></span><span class="mk" title="{{ p.marks|bn }} {% t "নম্বর" %}">{{ p.marks|bn }}</span></summary><p>{{ p.answer|default:"মডেল উত্তর শীঘ্রই যোগ হবে।"|linebreaksbr }}</p></details>{% endfor %}
   </div>{% empty %}<div class="paper" style="text-align:center"><p class="muted">{% t "এখনো কোনো সৃজনশীল প্রশ্ন নেই।" %}</p></div>{% endfor %}
   <div class="pager">
     {% if page.has_previous %}<a class="btn" href="?page={{ page.previous_page_number }}&subject={{ sel.subject }}&chapter={{ sel.chapter }}&source={{ sel.source }}&type={{ sel.type }}">← {% t "আগের" %}</a>{% else %}<span></span>{% endif %}

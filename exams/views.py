@@ -262,9 +262,7 @@ def _can_start(request):
     """True when the student may start another exam; otherwise sets the message and returns False."""
     if plans.exams_left(request.user) != 0:
         return True
-    messages.warning(request, tr("এই মাসের ফ্রি পরীক্ষা শেষ। আনলিমিটেড পরীক্ষার জন্য প্রিমিয়াম নাও।")
-                     if plans.week_left(request.user) else
-                     tr("এই সপ্তাহের ফ্রি পরীক্ষা শেষ। আনলিমিটেড পরীক্ষার জন্য প্রিমিয়াম নাও।"))
+    messages.warning(request, tr("এই সপ্তাহের ফ্রি পরীক্ষা শেষ। আনলিমিটেড পরীক্ষার জন্য প্রিমিয়াম নাও।"))
     return False
 
 
@@ -275,8 +273,8 @@ def _paper_rows(subject, qtype):
     """For one subject and question type: {tab: [rows]} for chapterwise / school / madrasa / board.
     A row is something the student can practise or take as a test."""
     open_ = Q(questions__status=Question.APPROVED, questions__qtype=qtype, questions__reserved=False)
-    out = {"chapter": [{"name": c.name, "n": c.n, "key": "chapter", "id": c.pk}
-                       for c in subject.chapters.annotate(n=Count("questions", filter=open_)) if c.n]}
+    out = {"chapter": [{"name": c.name, "n": c.n, "key": "chapter", "id": c.pk, "no": c.order}
+                       for c in subject.chapters.annotate(n=Count("questions", filter=open_)).order_by("order", "name") if c.n]}   # aggregates drop Meta.ordering: keep NCTB book order
     src = Q(questions__subject=subject, questions__status=Question.APPROVED, questions__qtype=qtype,
             questions__reserved=False)
     for x in Source.objects.filter(kind__in=SUBJECT_TABS).annotate(n=Count("questions", filter=src)
@@ -343,9 +341,7 @@ def build(request):
         d = form.cleaned_data
         left = plans.exams_left(request.user)
         if left == 0:                                    # Free allowance used up
-            messages.warning(request, tr("এই মাসের ফ্রি পরীক্ষা শেষ। আনলিমিটেড পরীক্ষার জন্য প্রিমিয়াম নাও।")
-                             if plans.week_left(request.user) else
-                             tr("এই সপ্তাহের ফ্রি পরীক্ষা শেষ। আনলিমিটেড পরীক্ষার জন্য প্রিমিয়াম নাও।"))
+            messages.warning(request, tr("এই সপ্তাহের ফ্রি পরীক্ষা শেষ। আনলিমিটেড পরীক্ষার জন্য প্রিমিয়াম নাও।"))
             return redirect("exam_premium")
         pool = Question.objects.filter(status=Question.APPROVED).filter(
             _scope([x.pk for x in d["subjects"]], [c.pk for c in d["chapters"]]))
@@ -392,7 +388,7 @@ def build(request):
                     chs=Count("chapters", distinct=True), **counts("questions")).order_by("track__order", "track__name", "name")]
     chapters = [{"id": c.pk, "name": c.name, "subject": c.subject_id, **row(c)}
                 for c in Chapter.objects.filter(subject__in=[s["id"] for s in subjects])
-                .annotate(**counts("questions"))]
+                .annotate(**counts("questions")).order_by("order", "name")]    # NCTB book order
     return render(request, "exams/build.html", {
         "form": form, "subjects": subjects, "chapters": chapters,
         "picked_subjects": [int(x) for x in picked if str(x).isdigit()],
@@ -607,7 +603,7 @@ def premium(request):
             return redirect("exam_premium")
     mine = list(user.subscriptions.all()[:5]) if user.is_authenticated else []
     return render(request, "exams/premium.html", {
-        "form": form, "price": plans.PRICE, "per_month": round(plans.PRICE / 12), "free_exams": plans.FREE_EXAMS_PER_WEEK, "free_questions": plans.FREE_QUESTIONS, "free_exams_month": plans.FREE_EXAMS_PER_MONTH,
+        "form": form, "price": plans.PRICE, "per_month": round(plans.PRICE / 12), "free_exams": plans.FREE_EXAMS_PER_WEEK, "free_questions": plans.FREE_QUESTIONS,
         "active": plans.active_subscription(user), "pending": any(s.status == "pending" for s in mine),
         "mine": mine, "number": plans.pay_number()})
 

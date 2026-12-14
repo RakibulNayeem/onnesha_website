@@ -264,6 +264,13 @@ class ImportBank(TestCase):
         self.assertIn("\n(i) এ\n", q2.text)                      # ¶ became real line breaks
         self.assertEqual(q2.source.kind, "other")
 
+    def test_hsc_board_papers_stay_apart_from_ssc(self):
+        from exams.management.commands.import_bank import source_for
+        refs = "ঢা. বো.'২৫; নটর ডেম কলেজ"
+        self.assertEqual(source_for({}, refs, "ssc"), ("ঢাকা বোর্ড ২০২৫", 2025, "board"))
+        self.assertEqual(source_for({}, refs, "hsc"), ("ঢাকা বোর্ড (এইচএসসি) ২০২৫", 2025, "board"))
+        self.assertEqual(source_for({"bank": "বই"}, refs, "hsc"), ("বই", 2026, "other"))   # @bank wins
+
 
 class LanguageAndAuth(TestCase):
     def test_default_is_bangla_and_switch_sets_a_cookie(self):
@@ -356,7 +363,10 @@ class ImportCQ(TestCase):
         self.client.force_login(User.objects.create_user("c", "c@x.com", "pw12345!"))
         page = self.client.get(reverse("exam_practice") + f"?subject={subj}&type=cq")
         self.assertEqual(page.status_code, 200)
-        self.assertEqual(page.context["page"].paginator.count, n)           # CQs now list inside practice
+        open_ = Question.objects.filter(qtype="cq", reserved=False).count()
+        self.assertEqual(open_, n - Question.objects.filter(qtype="cq", reserved=True).count())
+        self.assertLessEqual(open_, round(n * 0.6) + 1)                     # ~40% held back for model tests
+        self.assertEqual(page.context["page"].paginator.count, open_)       # the rest list inside practice
 
 
 class ShortQuestions(TestCase):
@@ -365,11 +375,13 @@ class ShortQuestions(TestCase):
         data = Path(__file__).parent / "data" / "ssc_math"
         call_command("import_sq", str(data / "sq02.txt"), str(data / "mt01_sq.txt"), stdout=__import__("io").StringIO())
         call_command("import_sq", str(data / "sq02.txt"), stdout=__import__("io").StringIO())      # re-run: no duplicates
-        self.assertEqual(Question.objects.filter(qtype="sq", reserved=False).count(), 10)
-        self.assertEqual(Question.objects.filter(qtype="sq", reserved=True).count(), 15)
+        self.assertEqual(Question.objects.filter(qtype="sq").count(), 25)
+        self.assertEqual(Question.objects.filter(qtype="sq", reserved=False).count(), 6)    # 40% of the 10 bank SQs held back
+        self.assertEqual(Question.objects.filter(qtype="sq", reserved=True).count(), 15 + 4)
         self.client.force_login(User.objects.create_user("q", "q@x.com", "pw12345!"))
         page = self.client.get(reverse("exam_practice") + f"?subject={Question.objects.filter(qtype='sq').first().subject_id}&type=sq")
-        self.assertContains(page, "উপসেট বলতে কী বুঝ?")                  # a bank SQ shows with its solution
+        self.assertEqual({q.pk for q in page.context["page"]},             # exactly the open bank SQs, with solutions
+                         set(Question.objects.filter(qtype="sq", reserved=False).values_list("pk", flat=True)))
         self.assertNotContains(page, "ক্রমিক সমানুপাতী বলতে কী বুঝ?")     # a model-test SQ never does
         self.assertEqual(self.client.get(reverse("exam_cq") + "?type=cq").status_code, 302)    # old page redirects to practice
 
@@ -386,9 +398,13 @@ class ChemistryData(TestCase):
         call_command("import_sq", *[str(p) for p in sorted(data.glob("ch*_sq.txt"))], stdout=out)
         call_command("import_bank", *banks, stdout=out, stderr=out)               # re-run: no duplicates
         chem = Question.objects.filter(subject__name="রসায়ন")
-        self.assertEqual(chem.filter(qtype="mcq", reserved=False).count(), 770 + 143)   # 773 bank + 143 practice-test MCQs; 3 board repeats collapse
-        self.assertEqual(chem.filter(reserved=True).count(), 45 + 14 + 14)       # model-test MCQ + CQ + SQ
-        self.assertEqual(chem.filter(qtype="sq", reserved=False).count(), 251)    # written questions plus practice-test short questions
+        self.assertEqual(chem.filter(qtype="mcq").count(), 770 + 143 + 45)      # bank + practice-test + model-test MCQs; 3 board repeats collapse
+        self.assertEqual(chem.filter(qtype="sq").count(), 251 + 14)
+        for t in ("mcq", "cq", "sq"):                                          # every chapter: at least 40% held back, per type
+            for ch in chem.filter(qtype=t).values_list("chapter", flat=True).distinct():
+                rows = chem.filter(qtype=t, chapter=ch)
+                self.assertGreaterEqual(rows.filter(reserved=True).count(), round(rows.count() * 0.4) - 0, (t, ch))
+        self.assertEqual(chem.filter(qtype="mcq", reserved=False).count(), 548)  # stable across re-imports
         self.assertEqual(chem.filter(qtype="mcq", reserved=False).values("chapter").distinct().count(), 6)
         for q in chem.filter(qtype="mcq"):
             self.assertIn(q.correct, "abcd")
@@ -543,6 +559,36 @@ def png(name="slip.png", body=b"\x89PNG\r\n\x1a\n" + b"0" * 50):
     return SimpleUploadedFile(name, body, content_type="image/png")
 
 
+class ModelTestShare(TestCase):
+    def test_forty_percent_of_each_chapter_and_type_is_held_back_and_stays_put(self):
+        from . import plans
+        track = Track.objects.create(name="SSC", slug="ssc4", kind="academic")
+        subj = Subject.objects.create(track=track, name="Physics")
+        ch1, ch2 = (Chapter.objects.create(subject=subj, name=n, order=i) for i, n in enumerate("AB", 1))
+        a = [mcq(subj, i, ch1) for i in range(10)]
+        b = [mcq(subj, 100 + i, ch2) for i in range(5)]
+        Question.objects.filter(pk=b[0].pk).update(reserved=True)                  # already a model-test question
+        sq = [Question.objects.create(subject=subj, chapter=ch1, qtype="sq", text=f"S{i}", status="approved") for i in range(5)]
+        plans.reserve_for_model_tests()
+        held = lambda qs: sum(Question.objects.get(pk=q.pk).reserved for q in qs)
+        self.assertEqual((held(a), held(b), held(sq)), (4, 2, 2))
+        first = set(Question.objects.filter(reserved=True).values_list("id", flat=True))
+        Question.objects.filter(pk__in=[q.pk for q in a]).update(reserved=False)  # a re-import resets the flag
+        self.assertEqual(plans.reserve_for_model_tests(), 4)
+        self.assertEqual(set(Question.objects.filter(reserved=True).values_list("id", flat=True)), first)
+        self.assertEqual(plans.reserve_for_model_tests(), 0)                       # nothing more to do
+
+    def test_chapter_lists_follow_the_book_order(self):
+        track = Track.objects.create(name="SSC", slug="ssc5", kind="academic")
+        subj = Subject.objects.create(track=track, name="Physics")
+        for order, name in ((10, "Static"), (1, "Units"), (7, "Waves")):
+            mcq(subj, order, Chapter.objects.create(subject=subj, name=name, order=order))
+        page = self.client.get(reverse("exam_subject", args=[subj.id]))
+        html = page.content.decode()
+        self.assertLess(html.index("Units"), html.index("Waves"))
+        self.assertLess(html.index("Waves"), html.index("Static"))
+
+
 class ModelTestMix(TestCase):
     """Every model test is 60% unseen model-test questions and 40% open-bank questions."""
     def setUp(self):
@@ -594,27 +640,16 @@ class PremiumPlan(TestCase):
     def start(self, count=50):
         return self.client.post(reverse("exam_build"), {"subjects": [self.subj.id], "count": count})
 
-    def test_free_students_get_one_exam_a_week(self):
+    def test_free_students_get_two_exams_a_week(self):
         self.start()
-        self.assertEqual(Exam.objects.get().items.count(), 5)     # 4 bank questions + the unseen model-test one
-        r = self.start()                                          # second in the same week is refused
+        self.assertEqual(Exam.objects.first().items.count(), 5)   # 4 bank questions + the unseen model-test one
+        self.start()                                              # second in the same week is fine
+        r = self.start()                                          # third is refused
         self.assertRedirects(r, reverse("exam_premium"), fetch_redirect_response=False)
-        self.assertEqual(Exam.objects.count(), 1)
+        self.assertEqual(Exam.objects.count(), 2)
         Exam.objects.update(created=timezone.now() - timezone.timedelta(days=8))
         self.start()                                              # a week later it is open again
-        self.assertEqual(Exam.objects.count(), 2)
-
-    def test_free_students_are_also_capped_at_three_a_month(self):
-        now = timezone.now()
-        first = now.replace(day=1, hour=1, minute=0)
-        for d in (1, 2, 3):                                       # three exams this month, all over a week ago
-            e = Exam.objects.create(user=self.stu, title="t", duration_minutes=5)
-            Exam.objects.filter(pk=e.pk).update(created=first)
-        if (now - first).days < 8:
-            self.skipTest("month too young to have a week-old exam")
-        self.assertEqual((self.plans.week_left(self.stu), self.plans.month_left(self.stu)), (1, 0))
-        self.assertEqual(self.plans.exams_left(self.stu), 0)
-        self.assertRedirects(self.start(), reverse("exam_premium"), fetch_redirect_response=False)
+        self.assertEqual(Exam.objects.count(), 3)
 
     def test_payment_then_approval_makes_a_student_premium_for_a_year(self):
         from .models import Subscription

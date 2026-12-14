@@ -14,6 +14,7 @@ from pathlib import Path
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
+from exams import plans
 from exams.models import Chapter, Question, Source, Subject, Track
 
 BOARDS = {"ঢা": "ঢাকা", "রা": "রাজশাহী", "কু": "কুমিল্লা", "য": "যশোর", "চ": "চট্টগ্রাম",
@@ -48,6 +49,21 @@ def bank_for(refs):
     return f"{BOARDS[board]} বোর্ড {bn_year}", year, "board"
 
 
+def source_for(head, refs, track_slug):
+    """(name, year, kind) of the bank a question goes into: the file's @bank, else its first board/year,
+    else the general bank. HSC board papers are named "ঢাকা বোর্ড (এইচএসসি) ২০২৫" so they never merge
+    with the SSC paper of the same board and year."""
+    if "bank" in head:
+        return head["bank"], 2026, "other"
+    found = bank_for(refs)
+    if not found:
+        return GENERAL_BANK, 2026, "other"
+    name, year, kind = found
+    if track_slug == "hsc":
+        name = name.replace(" বোর্ড ", " বোর্ড (এইচএসসি) ")
+    return name, year, kind
+
+
 class Command(BaseCommand):
     help = "Import transcribed MCQs from a data file."
 
@@ -58,6 +74,7 @@ class Command(BaseCommand):
     @transaction.atomic
     def handle(self, *args, **opts):
         total = skipped = 0
+        touched = set()
         for path in opts["files"]:
             head, rows = {}, []
             for n, line in enumerate(Path(path).read_text(encoding="utf-8").splitlines(), 1):
@@ -74,10 +91,11 @@ class Command(BaseCommand):
             tslug, tname, tkind = head["track"].split(" ", 2)
             track, _ = Track.objects.get_or_create(slug=tslug, defaults={"name": tname, "kind": tkind})
             subject, _ = Subject.objects.get_or_create(track=track, name=head["subject"])
+            touched.add(subject.pk)
             chapter, cname = None, "(no chapter)"
             if "chapter" in head:
                 order, cname = head["chapter"].split(" ", 1)
-                chapter, _ = Chapter.objects.get_or_create(subject=subject, name=cname, defaults={"order": int(order)})
+                chapter, _ = Chapter.objects.update_or_create(subject=subject, name=cname, defaults={"order": int(order)})   # the file's number (NCTB order) wins
             reserved = head.get("reserved") == "1"   # @reserved 1 -> held back for self-test exams
             kept = 0
             for n, line in rows:
@@ -91,8 +109,7 @@ class Command(BaseCommand):
                     self.stderr.write(f"skip {path}:{n} (Q{no}) - no valid answer/options")
                     continue
                 text = text.replace(" ¶ ", "\n")
-                found = bank_for(refs)
-                name, year, kind = (head["bank"], 2026, "other") if "bank" in head else found or (GENERAL_BANK, 2026, "other")
+                name, year, kind = source_for(head, refs, tslug)
                 source, _ = Source.objects.get_or_create(name=name, defaults={"kind": kind, "year": year})
                 if not opts["dry_run"]:
                     # The stem alone is not unique ("নিচের কোনটি মৌলিক রাশি?" appears twice with different
@@ -104,4 +121,5 @@ class Command(BaseCommand):
                 kept += 1
             total += kept
             self.stdout.write(f"{path}: {kept} questions -> {subject.name} / {cname}")
-        self.stdout.write(self.style.SUCCESS(f"done: {total} imported, {skipped} skipped"))
+        held = 0 if opts["dry_run"] else plans.reserve_for_model_tests(touched)   # re-imports reset the flag
+        self.stdout.write(self.style.SUCCESS(f"done: {total} imported, {skipped} skipped, {held} held back for model tests"))
