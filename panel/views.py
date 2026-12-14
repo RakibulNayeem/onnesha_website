@@ -281,7 +281,9 @@ def pricing(request):
         form.save()
         messages.success(request, "Premium price saved.")
         return redirect("panel_pricing")
-    return render(request, "panel/pricing.html", {"nav": nav(request), "form": form, "section": "pricing"})
+    price, was, until = plans.pricing()
+    return render(request, "panel/pricing.html", {"nav": nav(request), "form": form, "section": "pricing", "price": price,
+                                                   "was": was, "until": until, "per_month": round(price / 12)})
 
 
 @panel_view(roles.can_manage_users)

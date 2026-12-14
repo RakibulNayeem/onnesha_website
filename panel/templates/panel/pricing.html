@@ -1,6 +1,7 @@
 {% extends "panel/base.html" %}{% block title %}Pricing{% endblock %}
 {% block body %}
 <header class="phead"><div><h1>Pricing</h1><p class="muted">The Premium price students see and pay for one year.</p></div></header>
+<div class="pplan">
 <form method="post" class="pcard narrow" autocomplete="off">{% csrf_token %}{% if form.non_field_errors %}<div class="perr">{{ form.non_field_errors }}</div>{% endif %}
   <div class="prow2">{% include "panel/_field.html" with f=form.price %}{% include "panel/_field.html" with f=form.original_price %}</div>
   <label class="pcheck"><input type="checkbox" name="offer_on" {% if form.offer_on.value %}checked{% endif %}> {{ form.offer_on.label }}</label>
@@ -8,4 +9,9 @@
   <p class="muted" style="font-size:.88rem">The site shows the original price struck through next to the offer price. With an end time, students see a countdown and the offer stops then; with no end time it just says "limited-time offer". Untick the offer to charge the original price.</p>
   <div class="pbtns"><button class="btn pri">Save price</button></div>
 </form>
+<aside class="pcard ppreview"><div class="lab">What students see now</div>
+  {% if was %}<span class="tag">সীমিত সময়ের অফার</span>{% endif %}
+  <div class="big">{% if was %}<del>৳{{ was }}</del>{% endif %}৳{{ price }}</div><small>per year · ≈ ৳{{ per_month }} / month</small>
+  {% if until %}<small>Offer ends {{ until|date:"j M Y, H:i" }}</small>{% elif was %}<small>No end date: open-ended offer</small>{% endif %}
+</aside></div>
 {% endblock %}

@@ -70,3 +70,67 @@
 .bigico{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font-size:1.8rem;margin:0 auto 1rem;background:var(--paper)}.bigico.red{background:var(--red-l);color:var(--red)}
 .pbulk[hidden]{display:none}
 .pcount{margin-left:auto;background:#ef4444;color:#fff;border-radius:99px;font-size:.72rem;font-weight:700;padding:.05rem .5rem}
+
+/* ===== Panel theme v2: calmer surfaces, clearer hierarchy, consistent controls ===== */
+.pbody{--pbg:#f2f5f7;--pcard:#fff;--pline:#e3e8ed;--pshadow:0 1px 2px rgba(16,42,54,.05),0 4px 14px rgba(16,42,54,.05);--pr:14px;background:var(--pbg);font-size:15px}
+[data-bs-theme="dark"] .pbody{--pbg:#0e1114;--pcard:#181c20;--pline:#2a3036;--pshadow:0 1px 2px rgba(0,0,0,.4)}
+.pbody .pmain{padding:2rem 2.2rem 4rem;max-width:1280px}
+/* site.css also defines .pcard as a flex row (for another widget): panel cards are plain blocks */
+.pbody .pcard{display:block;background:var(--pcard);border:1px solid var(--pline);border-left:1px solid var(--pline);border-radius:var(--pr);padding:1.4rem 1.5rem;box-shadow:var(--pshadow)}
+.pbody .pcard:hover{border-color:var(--pline)}.pbody .pcard.flush{padding:0}.pbody .pcard.narrow{max-width:680px}
+.pbody .pcard h2{font-size:1.05rem;font-weight:700;margin:0 0 1rem}
+/* sidebar */
+.pbody .psb{width:248px;background:linear-gradient(180deg,#0c3f49 0%,#0a2f37 100%);padding:1.1rem .85rem;border-right:0}
+.pbody .pmain{margin-left:248px}
+.pbody .pbrand{border-bottom:1px solid rgba(255,255,255,.1);padding:.2rem .5rem 1.1rem;margin-bottom:.9rem}
+.pbody .psb nav{gap:.15rem}
+.pbody .psb nav a{border-left:0;border-radius:10px;padding:.55rem .8rem;font-weight:600;color:#c9d8dc;position:relative}
+.pbody .psb nav a:hover{background:rgba(255,255,255,.07);color:#fff}
+.pbody .psb nav a.on{background:rgba(255,255,255,.13);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.pbody .psb nav a.on::before{content:"";position:absolute;left:-.85rem;top:.5rem;bottom:.5rem;width:4px;border-radius:0 4px 4px 0;background:#e0b85a}
+.pbody .psb nav a.on i{color:#e0b85a}
+.pbody .pgroup{color:#7fa0a8;font-weight:700;letter-spacing:.1em;padding:1.1rem .8rem .35rem}
+.pbody .pfoot{border-top:1px solid rgba(255,255,255,.1)}
+.pbody .ptheme{background:rgba(255,255,255,.08);color:#d4e2e5}.pbody .ptheme:hover{background:rgba(255,255,255,.16);color:#fff}
+/* headings */
+.pbody .phead{margin-bottom:1.5rem;align-items:center}
+.pbody .phead h1{font-size:1.65rem;font-weight:800;letter-spacing:-.01em}
+.pbody .phead p{max-width:62ch;line-height:1.5}
+/* stat tiles */
+.pbody .pstat{background:var(--pcard);border:1px solid var(--pline);border-top:1px solid var(--pline);border-radius:var(--pr);padding:1.1rem 1.2rem;box-shadow:var(--pshadow);position:relative;overflow:hidden}
+.pbody .pstat::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--line)}
+.pbody .pstat.ok::before{background:var(--ok)}.pbody .pstat.warn::before{background:#d97706}
+.pbody .pstat span{text-transform:uppercase;letter-spacing:.06em;font-size:.72rem;font-weight:700}
+.pbody .pstat b{font-size:2rem;font-weight:800;margin:.2rem 0}
+/* tables */
+.pbody .ptable{font-size:.92rem}
+.pbody .ptable th{background:color-mix(in srgb,var(--pbg) 70%,var(--pcard));border-bottom:1px solid var(--pline);padding:.8rem 1rem}
+.pbody .ptable td{padding:.85rem 1rem;border-bottom:1px solid var(--pline)}
+.pbody .ptable tbody tr:hover{background:color-mix(in srgb,var(--brand) 6%,transparent)}
+/* forms */
+.pbody .pfield{margin-bottom:1.1rem}.pbody .pfield label{font-size:.85rem;font-weight:700;margin-bottom:.35rem}
+.pbody .pfield input[type=text],.pbody .pfield input[type=email],.pbody .pfield input[type=number],.pbody .pfield input[type=password],.pbody .pfield input[type=search],.pbody .pfield input[type=datetime-local],.pbody .pfield select,.pbody .pfield textarea,.pbody .popt input,.pbody .ppart textarea,.pbody .ppart input{border:1.5px solid var(--pline);border-radius:10px;padding:.65rem .85rem;background:var(--pcard);min-height:44px}
+.pbody .pfield input[type=datetime-local]{width:100%;color:var(--ink);font:inherit;font-size:.95rem}
+.pbody .pfilters input,.pbody .pfilters select{border-radius:10px;border-color:var(--pline);padding:.55rem .85rem;min-height:42px}
+.pbody .prow2{gap:1rem}@media(max-width:640px){.pbody .prow2{grid-template-columns:1fr}}
+.pbody .pcheck{padding:.75rem .9rem;border:1.5px solid var(--pline);border-radius:10px;background:color-mix(in srgb,var(--pbg) 60%,var(--pcard));margin:.2rem 0 1.1rem;cursor:pointer}
+.pbody .pbtns{margin-top:1.4rem;padding-top:1.2rem;border-top:1px solid var(--pline)}
+/* buttons */
+.pbody .btn{border-radius:10px;border:1.5px solid var(--pline);background:var(--pcard);color:var(--ink);padding:.55rem 1rem;box-shadow:none}
+.pbody .btn:hover{border-color:var(--brand);color:var(--brand)}
+.pbody .btn.pri{background:linear-gradient(180deg,#228c9c,#1b7f8e);border-color:#16717f;color:#fff;box-shadow:0 1px 2px rgba(11,63,73,.25)}
+.pbody .btn.pri:hover{background:#16717f;color:#fff}
+.pbody .btn.sm{padding:.35rem .75rem;border-radius:8px}.pbody .btn.flat{border-color:transparent;background:transparent}
+.pbody .btn.danger{color:var(--red);border-color:var(--red)}.pbody .btn.danger:hover{background:var(--red);color:#fff}
+/* badges + messages */
+.pbody .pst,.pbody .prole{border-radius:99px;font-weight:700}
+.pbody .pmsg{border-radius:12px;box-shadow:var(--pshadow)}
+.pbody .pstat small a,.pbody .crumbs a{color:var(--brand)}
+@media(max-width:900px){.pbody .pmain{margin-left:0;padding:1.2rem 1rem 3rem}.pbody .psb{width:auto;background:#0c3f49}.pbody .psb nav a.on::before{display:none}}
+/* pricing page */
+.pplan{display:grid;gap:1.25rem;grid-template-columns:minmax(0,1fr)}@media(min-width:980px){.pplan{grid-template-columns:minmax(0,1.3fr) minmax(280px,1fr);align-items:start}}
+.pbody .pplan .pcard.narrow{max-width:none}
+.ppreview{text-align:center}.ppreview .lab{font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.ppreview .tag{display:inline-block;background:var(--red-l);color:var(--red);font-size:.76rem;font-weight:700;padding:.2rem .7rem;border-radius:99px;margin:.8rem 0 .3rem}
+.ppreview .big{font-size:2.6rem;font-weight:800;line-height:1.1}.ppreview .big del{font-size:1.2rem;font-weight:600;color:var(--muted);margin-right:.3rem}
+.ppreview small{color:var(--muted);display:block;margin-top:.3rem}
