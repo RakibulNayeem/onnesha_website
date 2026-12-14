@@ -421,7 +421,7 @@ def result(request, pk):
     exam = get_object_or_404(Exam, pk=pk, user=request.user)
     if not exam.submitted_at:
         return redirect("exam_take", pk=pk)
-    items = list(exam.items.select_related("question", "question__chapter"))
+    items = list(exam.items.select_related("question", "question__chapter", "question__source"))
     written = [i for i in items if i.question.qtype != Question.MCQ]
     items = [i for i in items if i.question.qtype == Question.MCQ]
     by_chapter = {}

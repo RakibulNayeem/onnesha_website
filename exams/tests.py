@@ -559,6 +559,22 @@ def png(name="slip.png", body=b"\x89PNG\r\n\x1a\n" + b"0" * 50):
     return SimpleUploadedFile(name, body, content_type="image/png")
 
 
+class ExamTag(TestCase):
+    def test_only_board_and_university_references_are_shown(self):
+        track = Track.objects.create(name="SSC", slug="ssc6", kind="academic")
+        subj = Subject.objects.create(track=track, name="Physics")
+        guide = Source.objects.create(name="নিউটন গাইড প্রশ্নব্যাংক ২০২৬ — অধ্যায় ১", kind="other")
+        board = Source.objects.create(name="ঢাকা বোর্ড ২০২৫", kind="board", year=2025)
+        q = mcq(subj, 1, source=guide)
+        self.assertEqual(q.exam_tag, "")                                         # a guide book is never a tag
+        q.source = board
+        self.assertEqual(q.exam_tag, "ঢাকা বোর্ড ২০২৫")
+        q.refs = "ঢা. বো.'২৩; মূল বইয়ের প্রশ্ন; পাবনা ক্যাডেট কলেজ; কু, চ, ব, রা’১৮; BUET'10-11; বুয়েট’১০-১১; RU 23-24; চ. বো'২১"
+        self.assertEqual(q.exam_tag, "ঢা. বো.'২৩; কু, চ, ব, রা’১৮; BUET'10-11; বুয়েট’১০-১১; RU 23-24; চ. বো'২১")
+        q.refs = "সম্ভাব্য প্রশ্ন"                                               # refs with nothing to show: no tag at all
+        self.assertEqual(q.exam_tag, "")
+
+
 class ModelTestShare(TestCase):
     def test_forty_percent_of_each_chapter_and_type_is_held_back_and_stays_put(self):
         from . import plans

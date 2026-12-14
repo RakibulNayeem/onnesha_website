@@ -10,7 +10,7 @@
   </form></div></div>
 <section class="sec"><div class="wrap" style="max-width:780px">
   {% for q in page %}<div class="paper qcard">
-    <div class="qmeta"><span class="tag hl">{{ q.subject.name }}</span>{% if q.chapter %}<span class="tag">{{ q.chapter.name }}</span>{% endif %}{% if q.source %}<span class="tag">{{ q.source.name }}</span>{% endif %}</div>
+    <div class="qmeta"><span class="tag hl">{{ q.subject.name }}</span>{% if q.chapter %}<span class="tag">{{ q.chapter.name }}</span>{% endif %}{% if q.exam_tag %}<span class="tag">{{ q.exam_tag }}</span>{% endif %}</div>
     <div class="qtext">{{ q.text|linebreaksbr }}</div>
     {% if q.qtype == 'sq' %}<details class="faq"><summary><span>{% t "সমাধান দেখো" %}</span></summary><p>{{ q.explanation|default:"মডেল উত্তর শীঘ্রই যোগ হবে।"|linebreaksbr }}</p></details>{% endif %}
     {% for p in q.parts %}<details class="faq" style="margin-bottom:.5rem"><summary><span class="cqp"><b class="cql">{{ forloop.counter0|add:97|stringformat:"c" }}</b><span>{{ p.q }}</span></span><span class="mk" title="{{ p.marks|bn }} {% t "নম্বর" %}">{{ p.marks|bn }}</span></summary><p>{{ p.answer|default:"মডেল উত্তর শীঘ্রই যোগ হবে।"|linebreaksbr }}</p></details>{% endfor %}

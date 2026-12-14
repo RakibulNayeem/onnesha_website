@@ -1,9 +1,19 @@
+import re
+
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
 
 OPTION_KEYS = ("a", "b", "c", "d")
+
+# Which exam references students see on a question: board papers ("ঢা. বো.'২৩", "ঢা’২১", "কু, চ, ব, রা’১৮")
+# and university admission tests with their session ("BUET'10-11", "RU 23-24", "বুয়েট’১০-১১").
+# Anything else (guide and question-bank books, school test papers, "মূল বইয়ের প্রশ্ন") is never shown.
+_BOARD_REF = re.compile(r"বো[.'’]|বোর্ড|^(?:(?:ঢা|রা|য|কু|চ|ব|সি|দি|ম|মা|মাদ্রাসা)\.?\s*,?\s*)+['’]\s*[০-৯0-9]")
+_UNI_REF = re.compile(r"^[^\s'’]+\.?\s*['’ ]\s*[০-৯0-9]{2}\s*-\s*[০-৯0-9]{2}"           # any name with a session
+                      r"|^(?:[A-Z]{2,}[a-zA-Z]*|ঢাবি|জাবি|রাবি|চবি|খুবি|ইবি|শাবিপ্রবি|বুয়েট|রুয়েট|কুয়েট|চুয়েট)\s*['’]\s*[০-৯0-9]{2}")
+SHOWN_SOURCE_KINDS = ("board", "university", "job")
 
 
 class Track(models.Model):
@@ -101,6 +111,17 @@ class Question(models.Model):
 
     def __str__(self):
         return self.text[:80]
+
+    @property
+    def exam_tag(self):
+        """The 'where it appeared' tag for students: only board and university exam references."""
+        refs = [p.strip() for p in self.refs.split(";")]
+        keep = [p for p in refs if p and (_BOARD_REF.search(p) or _UNI_REF.search(p))]
+        if keep:
+            return "; ".join(keep)
+        if not self.refs.strip() and self.source_id and self.source.kind in SHOWN_SOURCE_KINDS:
+            return self.source.name
+        return ""
 
     @property
     def options(self):

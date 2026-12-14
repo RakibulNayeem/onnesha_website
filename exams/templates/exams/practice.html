@@ -16,7 +16,7 @@
   {% if locked %}<div class="paper lockbar"><i class="bi bi-lock-fill"></i><p>{% t "ফ্রি প্ল্যানে প্রতিটি বিষয়ের" %} {{ free_n|bn }}{% t "টি প্রশ্ন অনুশীলন করা যায়।" %} {% t "বাকি" %} {{ locked|bn }}{% t "টি প্রশ্ন প্রিমিয়ামে খোলা।" %}</p><a class="btn pri sm" href="{% url 'exam_premium' %}">{% t "প্রিমিয়াম নাও" %}</a></div>{% endif %}
   {% for q in page %}
   <div class="paper qcard{% if q.qtype == 'mcq' %} pq{% endif %}" data-correct="{{ q.correct }}">
-    <div class="qmeta"><span class="tag hl">{{ q.subject.name }}</span>{% if q.chapter %}<span class="tag">{{ q.chapter.name }}</span>{% endif %}{% if q.refs %}<span class="tag">{{ q.refs }}</span>{% elif q.source %}<span class="tag">{{ q.source.name }}</span>{% endif %}</div>
+    <div class="qmeta"><span class="tag hl">{{ q.subject.name }}</span>{% if q.chapter %}<span class="tag">{{ q.chapter.name }}</span>{% endif %}{% if q.exam_tag %}<span class="tag">{{ q.exam_tag }}</span>{% endif %}</div>
     <div class="qtext"><span class="qno">{{ page.start_index|add:forloop.counter0|bn }}.</span> {{ q.text|linebreaksbr }}</div>
     {% if q.qtype == 'mcq' %}    {% for k, v in q.options %}<button type="button" class="opt" data-k="{{ k }}"><span class="bub">{{ k|bnletter }}</span><span>{{ v }}</span></button>{% endfor %}
     <div class="note" hidden><b>{% t "সঠিক উত্তর" %}: {{ q.correct|bnletter }}</b>{% if q.explanation %} — {{ q.explanation|linebreaksbr }}{% endif %}</div>
