@@ -179,7 +179,7 @@ EN = {
     'সবচেয়ে জনপ্রিয়': 'Most popular',
     'সেরা মূল্য': 'Best value',
     'মাত্র': 'Just',
-    'লিমিটেড টাইম অফার': 'Limited-time offer',
+    'সীমিত সময়ের অফার': 'Limited-time offer',
     '/মাস': '/month',
     'যেকোনো সময় বাতিলের ঝামেলা নেই — এককালীন পেমেন্ট': 'One-time payment, no auto-renewal',
     'প্রিমিয়াম নিন': 'Get Premium',
