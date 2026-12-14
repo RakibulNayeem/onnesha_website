@@ -431,3 +431,6 @@ html[lang=en] #team .runby{display:flex;flex-direction:row-reverse;justify-conte
 .team .tcard{padding:1.3rem 1.2rem}
 .team .tmeta{gap:.3rem}
 .team .tmeta span{padding:.2rem .55rem;gap:.2rem}
+
+/* mobile: center teacher photo (overrides align-self above) */
+@media(max-width:480px){.team .face{align-self:center}}
