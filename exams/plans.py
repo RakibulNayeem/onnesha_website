@@ -83,14 +83,14 @@ def _spread(ids, k):
 
 def reserve_for_model_tests(subject_ids=None, Question=None):
     """Hold back exactly MODEL_TEST_SHARE (40%, rounded) of every chapter's approved questions, for each
-    type (MCQ / CQ / SQ): those appear only in model tests, never in the bank or practice. A chapter
+    type (MCQ / CQ / SQ; numericals stay open): those appear only in model tests, never in the bank or practice. A chapter
     below the share has open questions held back; one above it has held-back questions released.
     Either way the change is spread evenly through the chapter by id, and questions already on the
     right side stay put, so running it again changes nothing. `Question` may be passed in (a data
     migration's historical model). Returns how many questions changed."""
     if Question is None:
         from .models import Question
-    qs = Question.objects.filter(status="approved")
+    qs = Question.objects.filter(status="approved").exclude(qtype="num")   # numericals are never drawn into model tests
     if subject_ids is not None:
         qs = qs.filter(subject_id__in=list(subject_ids))
     groups = {}

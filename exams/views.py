@@ -158,7 +158,7 @@ def subject_detail(request, pk):
     subject = get_object_or_404(Subject.objects.select_related("track"), pk=pk)
     labels = {"chapter": tr("অধ্যায় ভিত্তিক"), "school": tr("স্কুল"), "madrasa": tr("মাদ্রাসা"), "board": tr("বোর্ড")}
     types = []
-    for t, label in ((Question.MCQ, "MCQ"), (Question.CQ, tr("সৃজনশীল")), (Question.SQ, tr("সংক্ষিপ্ত প্রশ্ন"))):
+    for t, label in ((Question.MCQ, "MCQ"), (Question.CQ, tr("সৃজনশীল")), (Question.SQ, tr("সংক্ষিপ্ত প্রশ্ন")), (Question.NUM, tr("গাণিতিক সমস্যা"))):
         rows = _paper_rows(subject, t)
         if rows.get("chapter") or any(rows.get(k) for k in SUBJECT_TABS):
             types.append({"type": t, "label": label, "n": sum(r["n"] for r in rows.get("chapter", [])),
@@ -177,9 +177,9 @@ def subject_detail(request, pk):
         "active": want if any(t["type"] == want for t in types) else (types[0]["type"] if types else "")})
 
 
-TYPES = (Question.MCQ, Question.CQ, Question.SQ)
-# Default time per question when a test does not set its own: MCQ 1 min, CQ 25 min, SQ 3 min.
-MINUTES_PER = {Question.MCQ: 1, Question.CQ: 25, Question.SQ: 3}
+TYPES = (Question.MCQ, Question.CQ, Question.SQ, Question.NUM)
+# Default time per question when a test does not set its own: MCQ 1 min, CQ 25 min, SQ 3 min, numerical 5 min.
+MINUTES_PER = {Question.MCQ: 1, Question.CQ: 25, Question.SQ: 3, Question.NUM: 5}
 
 
 def _qtype(request):
@@ -217,7 +217,7 @@ def practice(request):
     params.pop("page", None)
     have = dict(scope.values_list("qtype").annotate(n=Count("id")))
     type_tabs = []
-    for t, label in ((Question.MCQ, "MCQ"), (Question.CQ, "সৃজনশীল"), (Question.SQ, "সংক্ষিপ্ত প্রশ্ন")):
+    for t, label in ((Question.MCQ, "MCQ"), (Question.CQ, "সৃজনশীল"), (Question.SQ, "সংক্ষিপ্ত প্রশ্ন"), (Question.NUM, "গাণিতিক সমস্যা")):
         p = params.copy()
         p.pop("part", None)
         p["type"] = t
@@ -247,7 +247,7 @@ def practice(request):
 
 def _start_exam(request, title, items):
     """Make a timed exam of `items` (MCQ first, then CQ, then SQ) for the signed-in student."""
-    order = {Question.MCQ: 0, Question.CQ: 1, Question.SQ: 2}
+    order = {Question.MCQ: 0, Question.CQ: 1, Question.SQ: 2, Question.NUM: 3}
     items = sorted(items, key=lambda q: order[q.qtype])
     exam = Exam.objects.create(
         user=request.user, title=title[:200],

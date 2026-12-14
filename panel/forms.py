@@ -47,7 +47,7 @@ class QuestionForm(forms.ModelForm):
         if ch and subj and ch.subject_id != subj.id:
             self.add_error("chapter", "That chapter belongs to a different subject.")
         self.parts = []
-        if d.get("qtype") in (Question.CQ, Question.SQ):
+        if d.get("qtype") in (Question.CQ, Question.SQ, Question.NUM):
             for i in PARTS if d["qtype"] == Question.CQ else ():
                 q = (d.get(f"p{i}_q") or "").strip()
                 if q:

@@ -8,9 +8,10 @@
   <div class="qgrid">
     <div class="pcard qmain">
       <div class="seg2" role="radiogroup" aria-label="Question type">
-        <label><input type="radio" name="qtype" value="mcq" {% if form.qtype.value != 'cq' and form.qtype.value != 'sq' %}checked{% endif %}><span><i class="bi bi-ui-radios"></i> Multiple choice</span></label>
+        <label><input type="radio" name="qtype" value="mcq" {% if form.qtype.value != 'cq' and form.qtype.value != 'sq' and form.qtype.value != 'num' %}checked{% endif %}><span><i class="bi bi-ui-radios"></i> Multiple choice</span></label>
         <label><input type="radio" name="qtype" value="cq" {% if form.qtype.value == 'cq' %}checked{% endif %}><span><i class="bi bi-journal-text"></i> Creative (CQ)</span></label>
         <label><input type="radio" name="qtype" value="sq" {% if form.qtype.value == 'sq' %}checked{% endif %}><span><i class="bi bi-pencil-square"></i> Short (SQ)</span></label>
+        <label><input type="radio" name="qtype" value="num" {% if form.qtype.value == 'num' %}checked{% endif %}><span><i class="bi bi-calculator"></i> Numerical</span></label>
       </div>
       {% include "panel/_field.html" with f=form.text %}
       <div id="mcq">

@@ -384,6 +384,7 @@ EN = {
     'সৃজনশীল': 'Creative (CQ)',
     'সৃজনশীল ও সংক্ষিপ্ত': 'Creative and short',
     'সংক্ষিপ্ত প্রশ্ন': 'Short questions (SQ)',
+    'গাণিতিক সমস্যা': 'Numerical problems',
     'সমাধান দেখো': 'Show solution',
     'সৃজনশীল প্রশ্ন': 'Creative questions',
     'সৃজনশীল" aria-label="সৃজনশীল': 'Creative (CQ)" aria-label="Creative (CQ)',

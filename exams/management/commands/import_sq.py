@@ -21,6 +21,8 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument("files", nargs="+")
+        parser.add_argument("--type", choices=[Question.SQ, Question.NUM], default=Question.SQ,
+                            help="sq (default) or num: numerical problems with worked solutions")
 
     @transaction.atomic
     def handle(self, *args, **opts):
@@ -55,12 +57,12 @@ class Command(BaseCommand):
                 name, year, kind = source_for(head, refs, tslug)
                 source, _ = Source.objects.get_or_create(name=name, defaults={"kind": kind, "year": year})
                 Question.objects.update_or_create(
-                    subject=subject, chapter=chapter, text=text.replace(" ¶ ", "\n"), qtype=Question.SQ,
+                    subject=subject, chapter=chapter, text=text.replace(" ¶ ", "\n"), qtype=opts["type"],
                     defaults=dict(source=source, refs=refs, explanation=solution.replace(" ¶ ", "\n"),
                                   status=Question.APPROVED),
                     create_defaults=dict(source=source, refs=refs, explanation=solution.replace(" ¶ ", "\n"),
                                   status=Question.APPROVED, reserved=reserved))   # @reserved only marks new questions; reserve_for_model_tests keeps the 40% after that
             total += len(rows)
-            self.stdout.write(f"{path}: {len(rows)} SQs -> {subject.name} / {cname}")
+            self.stdout.write(f"{path}: {len(rows)} {opts['type']} questions -> {subject.name} / {cname}")
         held = plans.reserve_for_model_tests(touched)   # keep every chapter at 40% held back
-        self.stdout.write(self.style.SUCCESS(f"done: {total} SQs imported, {held} moved to keep 40% held back for model tests"))
+        self.stdout.write(self.style.SUCCESS(f"done: {total} {opts['type']} questions imported, {held} moved to keep 40% held back for model tests"))

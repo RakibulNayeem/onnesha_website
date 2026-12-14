@@ -77,8 +77,8 @@ class Source(models.Model):
 
 
 class Question(models.Model):
-    MCQ, CQ, SQ = "mcq", "cq", "sq"
-    TYPES = [(MCQ, "MCQ"), (CQ, "CQ"), (SQ, "SQ")]
+    MCQ, CQ, SQ, NUM = "mcq", "cq", "sq", "num"
+    TYPES = [(MCQ, "MCQ"), (CQ, "CQ"), (SQ, "SQ"), (NUM, "Numerical")]
     DRAFT, APPROVED = "draft", "approved"
     STATUSES = [(DRAFT, "Draft - needs review"), (APPROVED, "Approved")]
 
@@ -88,7 +88,7 @@ class Question(models.Model):
     source = models.ForeignKey(Source, null=True, blank=True, on_delete=models.SET_NULL,
                                related_name="questions")
     qtype = models.CharField("type", max_length=3, choices=TYPES, default=MCQ)
-    text = models.TextField("question / CQ stem")  # SQ: the question; its solution goes in `explanation`
+    text = models.TextField("question / CQ stem")  # SQ / Numerical: the question; its solution goes in `explanation`
     option_a = models.CharField(max_length=500, blank=True)
     option_b = models.CharField(max_length=500, blank=True)
     option_c = models.CharField(max_length=500, blank=True)

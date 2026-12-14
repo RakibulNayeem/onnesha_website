@@ -86,7 +86,7 @@ def questions(request):
         qs = qs.filter(Q(text__icontains=f["q"]) | Q(refs__icontains=f["q"]))
     if f["status"] in (Question.DRAFT, Question.APPROVED):
         qs = qs.filter(status=f["status"])
-    if f["type"] in (Question.MCQ, Question.CQ, Question.SQ):
+    if f["type"] in dict(Question.TYPES):
         qs = qs.filter(qtype=f["type"])
     for key, col in (("subject", "subject_id"), ("chapter", "chapter_id"), ("source", "source_id"), ("author", "author_id")):
         if f[key].isdigit():

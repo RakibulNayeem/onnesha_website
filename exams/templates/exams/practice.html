@@ -20,7 +20,7 @@
     <div class="qtext"><span class="qno">{{ page.start_index|add:forloop.counter0|bn }}.</span> {{ q.text|linebreaksbr }}</div>
     {% if q.qtype == 'mcq' %}    {% for k, v in q.options %}<button type="button" class="opt" data-k="{{ k }}"><span class="bub">{{ k|bnletter }}</span><span>{{ v }}</span></button>{% endfor %}
     <div class="note" hidden><b>{% t "সঠিক উত্তর" %}: {{ q.correct|bnletter }}</b>{% if q.explanation %} — {{ q.explanation|linebreaksbr }}{% endif %}</div>
-    {% else %}{% if q.qtype == 'sq' %}<details class="faq"><summary><span>{% t "সমাধান দেখো" %}</span></summary><p>{{ q.explanation|default:"মডেল উত্তর শীঘ্রই যোগ হবে।"|linebreaksbr }}</p></details>{% endif %}
+    {% else %}{% if q.qtype == 'sq' or q.qtype == 'num' %}<details class="faq"><summary><span>{% t "সমাধান দেখো" %}</span></summary><p>{{ q.explanation|default:"মডেল উত্তর শীঘ্রই যোগ হবে।"|linebreaksbr }}</p></details>{% endif %}
     {% for p in q.parts %}{% if part == None or part == forloop.counter0 %}<details class="faq" style="margin-bottom:.5rem"><summary><span class="cqp"><b class="cql">{{ forloop.counter0|add:97|stringformat:"c" }}</b><span>{{ p.q }}</span></span><span class="mk" title="{{ p.marks|bn }} {% t "নম্বর" %}">{{ p.marks|bn }}</span></summary><p>{{ p.answer|default:"মডেল উত্তর শীঘ্রই যোগ হবে।"|linebreaksbr }}</p></details>{% endif %}{% endfor %}{% endif %}
   </div>
   {% empty %}<div class="paper" style="text-align:center"><p class="muted">{% t "এই নির্বাচনে এখনো কোনো প্রশ্ন নেই।" %}</p></div>{% endfor %}
