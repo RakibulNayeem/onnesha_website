@@ -14,9 +14,9 @@ from django.utils import timezone
 
 from exams import roles
 from exams import plans
-from exams.models import Chapter, Exam, Question, PaymentProof, Source, Subject, Subscription, Track
+from exams.models import Chapter, Exam, PremiumPlan, Question, PaymentProof, Source, Subject, Subscription, Track
 
-from .forms import CONTENT, QuestionForm, UserForm, content_form
+from .forms import CONTENT, PremiumPlanForm, QuestionForm, UserForm, content_form
 
 User = get_user_model()
 ROLE_NAMES = {None: "Student", roles.TEACHER: "Teacher", roles.MODERATOR: "Moderator", roles.ADMIN: "Admin", "superuser": "Superuser"}
@@ -254,7 +254,14 @@ def user_edit(request, pk=None):
 @panel_view(roles.can_manage_users)
 def payments(request):
     """Premium payments students have submitted. Approving starts their year."""
-    if request.method == "POST":
+    plan = PremiumPlan.objects.first() or PremiumPlan()
+    price_form = PremiumPlanForm(request.POST or None, instance=plan)
+    if request.method == "POST" and "price" in request.POST:
+        if price_form.is_valid():
+            price_form.save()
+            messages.success(request, "Premium price saved.")
+            return redirect(request.get_full_path())
+    elif request.method == "POST":
         sub = get_object_or_404(Subscription, pk=request.POST.get("id"))
         if sub.status == Subscription.PENDING:
             if request.POST.get("do") == "approve":
@@ -270,7 +277,7 @@ def payments(request):
     if status in ("pending", "active", "rejected"):
         qs = qs.filter(status=status)
     return render(request, "panel/payments.html", {"nav": nav(request), "page": page(request, list(qs), 30),
-                                                    "status": status, "section": "payments", "price": plans.pricing()[0]})
+                                                    "status": status, "section": "payments", "price": plans.pricing()[0], "price_form": price_form})
 
 
 @panel_view(roles.can_manage_users)

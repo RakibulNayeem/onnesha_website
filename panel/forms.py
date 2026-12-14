@@ -3,7 +3,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
 
 from exams import roles
-from exams.models import Chapter, Question, Source, Subject, Track
+from exams.models import Chapter, PremiumPlan, Question, Source, Subject, Track
 
 User = get_user_model()
 PARTS = range(1, 5)          # a creative question has up to four parts (ক খ গ ঘ)
@@ -121,3 +121,20 @@ class UserForm(forms.Form):
         u.save()
         roles.apply_role(u, None if d["role"] == "student" else d["role"])
         return u
+
+
+class PremiumPlanForm(forms.ModelForm):
+    class Meta:
+        model = PremiumPlan
+        fields = ["price", "original_price", "offer_on", "offer_ends"]
+        widgets = {"offer_ends": forms.DateTimeInput(format="%Y-%m-%dT%H:%M", attrs={"type": "datetime-local"})}
+
+    def __init__(self, *a, **kw):
+        super().__init__(*a, **kw)
+        self.fields["offer_ends"].input_formats = ["%Y-%m-%dT%H:%M"]
+
+    def clean(self):
+        d = super().clean()
+        if d.get("offer_on") and d.get("price") is not None and d.get("original_price") is not None and d["price"] >= d["original_price"]:
+            self.add_error("price", "The offer price must be lower than the original price.")
+        return d
