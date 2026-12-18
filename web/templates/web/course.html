@@ -1,0 +1,102 @@
+{% extends "web/base.html" %}{% load static bn %}
+{% block title %}{{ c.title|tr }}{% endblock %}
+{% block head %}<meta name="description" content="{{ c.title }} — {{ c.tagline }}. অন্বেষা, টাউন কলোনী চারমাথা, শেরপুর, বগুড়া।">{% endblock %}
+{% block body %}
+<main class="cd" style="--ac:{{ c.accent }}">
+  <section class="cd-hero">
+    <div class="wrap">
+      <a class="cd-back" href="{% url 'web_home' %}#courses"><i class="bi bi-arrow-left"></i> {% t "সব কোর্স" %}</a>
+      <div class="cd-hero-in">
+        <div>
+          <span class="cd-cls"><i class="bi {{ c.icon }}"></i> {{ c.cls|tr }}</span>
+          <h1>{{ c.title|tr }}</h1>
+          <p class="cd-tag">{{ c.tagline|tr }}</p>
+          <div class="cta-row">
+            <a class="btn pri lg" href="https://wa.me/8801571346877" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i> {% t "ভর্তি ও বিস্তারিত জানতে মেসেজ দাও" %}</a>
+            <a class="btn lg" href="tel:+8801774517825"><i class="bi bi-telephone"></i> {% t "এখনই কল করো" %}</a>
+          </div>
+        </div>
+        {% if c.free %}<div class="cd-free">
+          <div class="cal" aria-hidden="true"><small>{% t "ডিসেম্বর ২০২৬" %}</small><b>{% t "২৮" %}</b></div>
+          <div><small>{% t "২৮ ডিসেম্বর থেকে শুরু হচ্ছে" %}</small><b>{% t "ফ্রি ক্লাস" %}</b><span>{{ c.group|tr }}</span></div>
+        </div>{% endif %}
+      </div>
+    </div>
+  </section>
+
+  <section class="cd-facts">
+    <div class="wrap facts">
+      {% if c.free %}<div><i class="bi bi-calendar-event"></i><small>{% t "শুরু" %}</small><b>{% t "২৮ ডিসেম্বর ২০২৬" %}</b></div>
+      <div><i class="bi bi-gift"></i><small>{% t "প্রথম ক্লাস" %}</small><b>{% t "ফ্রি ক্লাস" %}</b></div>{% else %}<div><i class="bi bi-mortarboard"></i><small>{% t "শ্রেণি" %}</small><b>{{ c.cls|tr }}</b></div>
+      <div><i class="bi bi-trophy"></i><small>{% t "লক্ষ্য" %}</small><b>{% t "বৃত্তি পরীক্ষা" %}</b></div>{% endif %}
+      <div><i class="bi bi-book"></i><small>{% t "বিষয়" %}</small><b>{{ subjects|length|bn }}{% t "টি বিষয়" %}</b></div>
+      <div><i class="bi bi-geo-alt"></i><small>{% t "স্থান" %}</small><b>{% t "টাউন কলোনী চারমাথা, শেরপুর" %}</b></div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="wrap">
+      <div class="sec-h"><span class="kicker">{% t "বিষয়" %}</span><h2>{% t "যা যা পড়ানো হবে" %}</h2></div>
+      <div class="cd-subs">
+        {% for s in subjects %}
+        <div class="cd-sub"><span class="n">{{ forloop.counter|bn }}</span><b>{{ s.name|tr }}</b>
+          {% if s.teacher %}<small><i class="bi bi-person-check"></i> {{ s.teacher.name|tr }}</small>{% endif %}</div>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  {% if c.full %}<section class="sec alt">
+    <div class="wrap">
+      <div class="sec-h"><span class="kicker">{% t "সুবিধা" %}</span><h2>{% t "আমরা যা দিচ্ছি" %}</h2></div>
+      <div class="cd-prov">
+        {% for ic, ttl, d in provides %}
+        <article><i class="bi {{ ic }}"></i><h3>{{ ttl|tr }}</h3><p>{{ d|tr }}</p></article>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="wrap">
+      <div class="sec-h"><span class="kicker">{% t "শিক্ষক" %}</span><h2 class="runby"><span class="ru">{% t "রুয়েটিয়ান" %}</span> <span>{% t "দ্বারা পরিচালিত" %}</span></h2></div>
+      <div class="team cd-teach">
+        {% for tc in teachers %}
+        <article class="card tcard">
+          <img class="face" src="{% static 'img/team/' %}{{ tc.img }}.jpg" alt="{{ tc.name|tr }}" width="120" height="150" loading="lazy">
+          <div class="tbody">
+            <h3>{{ tc.name|tr }}</h3>
+            {% if tc.role %}<p class="trole">{{ tc.role|tr }}</p>{% endif %}
+            <div class="tmeta">{% for m in tc.meta %}<span><i class="bi {% if forloop.first %}bi-mortarboard{% else %}bi-clock-history{% endif %}"></i>{{ m|tr }}</span>{% endfor %}</div>
+            <div class="tsub"><small>{% t "এই কোর্সে" %}</small>{% for sj in tc.subjects %}<span class="subj">{{ sj|tr }}</span>{% endfor %}</div>
+            <ul class="tlist">{% for b in tc.bullets %}<li>{{ b|tr }}</li>{% endfor %}</ul>
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+  {% endif %}
+
+  <section class="sec alt">
+    <div class="wrap cd-join">
+      <div>
+        <span class="kicker">{% t "ভর্তি" %}</span>
+        <h2>{% t "ভর্তি ও যোগাযোগ" %}</h2>
+        <p class="muted">{% t "ভর্তি, ব্যাচের সময় বা যেকোনো তথ্যের জন্য ফোন করো অথবা সরাসরি চলে এসো।" %}</p>
+        <ul class="contact">
+          <li><i class="bi bi-geo-alt"></i><span><b>{% t "ঠিকানা" %}</b>{% t "চৌধুরীপাড়া, টাউন কলোনি চারমাথা, শেরপুর, বগুড়া" %}</span></li>
+          <li><i class="bi bi-telephone"></i><span><b>{% t "ফোন" %}</b><span class="ph"><a href="tel:+8801774517825">01774-517825</a></span> <span class="ph"><a href="tel:+8801571346877">01571-346877</a><a class="wa" href="https://wa.me/8801571346877" target="_blank" rel="noopener" aria-label="WhatsApp 01571-346877"><i class="bi bi-whatsapp"></i></a></span></span></li>
+        </ul>
+        <div class="cta-row">
+          <a class="btn pri" href="https://wa.me/8801571346877" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i> WhatsApp</a>
+          <a class="btn" href="https://www.google.com/maps/search/?api=1&query=Town+Colony+Charmatha+Sherpur+Bogura" target="_blank" rel="noopener"><i class="bi bi-map"></i> {% t "ম্যাপে দেখো" %}</a>
+        </div>
+      </div>
+      <div class="cd-others"><small>{% t "আরও কোর্স" %}</small>
+        {% for o in others %}<a href="{% url 'web_course' o.slug %}" style="--ac:{{ o.accent }}"><span><b>{{ o.title|tr }}</b><em>{{ o.tagline|tr }}</em></span><i class="bi bi-arrow-right"></i></a>{% endfor %}
+      </div>
+    </div>
+  </section>
+</main>
+{% endblock %}

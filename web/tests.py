@@ -80,3 +80,18 @@ class AcademicPromptTests(TestCase):
         self.client.logout()
         self.assertNotContains(self.client.get(reverse("web_home")), 'id="acad"')
         self.assertEqual(self.client.post(reverse("web_academic"), {"level": "hsc"}).status_code, 302)
+
+
+@override_settings(ALLOWED_HOSTS=["*"])
+class CoursePageTests(TestCase):
+    def test_course_pages_render_and_home_links_to_them(self):
+        home = self.client.get(reverse("web_home"))
+        for slug in ("hsc28", "ssc29", "ssc28", "class8"):
+            url = reverse("web_course", args=[slug])
+            self.assertContains(home, f'href="{url}"')
+            r = self.client.get(url)
+            self.assertContains(r, "অন্বেষা")
+        self.assertContains(self.client.get(reverse("web_course", args=["ssc29"])), "শাফায়েত আজমীর")
+
+    def test_unknown_course_is_404(self):
+        self.assertEqual(self.client.get("/course/nope/").status_code, 404)

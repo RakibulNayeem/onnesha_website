@@ -63,6 +63,7 @@
           <li><i class="d t"></i>{% t "নবম–দ্বাদশ · ভর্তি প্রস্তুতি" %}</li>
           <li><i class="d b"></i>{% t "রুয়েটিয়ান দ্বারা পরিচালিত" %}</li>
           <li><i class="d p"></i>{% t "ভর্তি চলছে · বিশেষ ছাড়" %}</li>
+          <li><a href="#announce"><i class="d g"></i>{% t "২৮ ডিসেম্বর থেকে ফ্রি ক্লাস" %}</a></li>
         </ul>
         <h1>{% t "অন্বেষা" %}<span class="tag"><span class="gold">{% t "একাডেমিক" %}</span> {% t "এন্ড" %} <span class="gold">{% t "এডমিশন" %}</span> {% t "কেয়ার" %}</span></h1>
         <p class="lead">{% t "এখন শেরপুরেই, রুয়েটিয়ান দ্বারা পরিচালিত। নবম–দ্বাদশ শ্রেণির নিয়মিত পড়াশোনা থেকে বিশ্ববিদ্যালয় ভর্তি পরীক্ষা পর্যন্ত — ধাপে ধাপে যত্ন নিয়ে প্রস্তুতি। ক্লাসের বাইরে অনলাইনে প্র্যাকটিস ও মডেল টেস্ট দাও Onnesha Exam-এ।" %}</p>
@@ -76,29 +77,55 @@
   </section>
 
 
+  <!-- Announcement: free classes from 28 Dec 2026 -->
+  <section id="announce" class="sec ann">
+    <div class="wrap">
+      <div class="ann-head">
+        <div class="cal" aria-hidden="true"><small>{% t "ডিসেম্বর ২০২৬" %}</small><b>{% t "২৮" %}</b></div>
+        <div>
+          <span class="kicker">{% t "ঘোষণা" %}</span>
+          <h2>{% t "২৮ ডিসেম্বর থেকে শুরু হচ্ছে" %} <span class="free">{% t "ফ্রি ক্লাস" %}</span></h2>
+          <p class="muted">{% t "নতুন ব্যাচে ভর্তির আগে ক্লাস করে দেখে নাও — নবম, দশম ও HSC-28।" %}</p>
+        </div>
+      </div>
+      <div class="ann-cards">
+        <a class="acard a9" href="{% url 'web_course' 'ssc29' %}">
+          <header><h3>{% t "নবম শ্রেণি" %}</h3><small>{% t "বিজ্ঞান বিভাগ · নতুন ব্যাচ" %}</small></header>
+          <ul><li>{% t "পদার্থবিজ্ঞান" %}</li><li>{% t "রসায়ন" %}</li><li>{% t "উচ্চতর গণিত" %}</li><li>{% t "সাধারণ গণিত" %}</li><li>{% t "আইসিটি" %}</li></ul>
+        <span class="amore">{% t "কোর্সের বিস্তারিত দেখো" %} <i class="bi bi-arrow-right"></i></span></a>
+        <a class="acard a10" href="{% url 'web_course' 'ssc28' %}">
+          <header><h3>{% t "দশম শ্রেণি" %}</h3><small>{% t "বিজ্ঞান বিভাগ · নতুন ব্যাচ" %}</small></header>
+          <ul><li>{% t "পদার্থবিজ্ঞান" %}</li><li>{% t "রসায়ন" %}</li><li>{% t "উচ্চতর গণিত" %}</li><li>{% t "সাধারণ গণিত" %}</li><li>{% t "আইসিটি" %}</li></ul>
+        <span class="amore">{% t "কোর্সের বিস্তারিত দেখো" %} <i class="bi bi-arrow-right"></i></span></a>
+        <a class="acard ahsc" href="{% url 'web_course' 'hsc28' %}">
+          <header><h3>{% t "HSC ২৮ ব্যাচ" %}</h3><small>{% t "নতুন করে শুরু করার এখনই সময়" %}</small></header>
+          <ul><li>{% t "পদার্থবিজ্ঞান" %}</li><li>{% t "উচ্চতর গণিত" %}</li><li>{% t "আইসিটি" %}</li></ul>
+        <span class="amore">{% t "কোর্সের বিস্তারিত দেখো" %} <i class="bi bi-arrow-right"></i></span></a>
+      </div>
+      <p class="ann-loc"><i class="bi bi-geo-alt-fill"></i> {% t "চৌধুরীপাড়া, টাউন কলোনি চারমাথা, শেরপুর, বগুড়া" %}</p>
+      <div class="cta-row ann-cta">
+        <a class="btn pri lg" href="https://wa.me/8801571346877" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i> {% t "ভর্তি ও বিস্তারিত জানতে মেসেজ দাও" %}</a>
+        <a class="btn lg" href="tel:+8801774517825"><i class="bi bi-telephone"></i> 01774-517825</a>
+        <a class="btn lg" href="tel:+8801571346877"><i class="bi bi-telephone"></i> 01571-346877</a>
+      </div>
+    </div>
+  </section>
+
   <!-- Courses -->
   <section id="courses" class="sec">
     <div class="wrap">
       <div class="sec-h"><span class="kicker">{% t "কোর্স" %}</span><h2>{% t "আমাদের প্রোগ্রাম" %}</h2><p class="muted">{% t "তোমার ক্লাস আর লক্ষ্য অনুযায়ী প্রোগ্রাম বেছে নাও।" %}</p></div>
-      <div class="cards">
-        <article class="card c1 prog">
-          <div class="prog-top"><div class="ic slate"><i class="bi bi-mortarboard"></i></div><span class="cls">{% t "একাদশ–দ্বাদশ" %}</span></div>
-          <h3>{% t "HSC একাডেমিক" %}</h3>
-          <p class="prog-note">{% t "HSC-28 নতুন ব্যাচ · এইচএসসি প্রস্তুতি কোচিং" %}</p>
-          <div class="prog-sub"><small>{% t "বিষয়" %}</small><div class="subjs"><span class="subj">{% t "পদার্থবিজ্ঞান" %}</span><span class="subj">{% t "উচ্চতর গণিত" %}</span><span class="subj">{% t "আইসিটি" %}</span></div></div>
+      <div class="cards cards4">
+        {% for c in courses %}
+        <article class="card c1 prog" style="--ac:{{ c.accent }}">
+          <div class="prog-top"><div class="ic" style="background:{{ c.accent }}"><i class="bi {{ c.icon }}"></i></div><span class="cls">{{ c.cls|tr }}</span></div>
+          <h3>{{ c.title|tr }}</h3>
+          <p class="prog-note">{{ c.summary|tr }}</p>
+          {% if c.free %}<span class="freebadge"><i class="bi bi-megaphone"></i> {% t "২৮ ডিসেম্বর ২০২৬ থেকে ফ্রি ক্লাস" %}</span>{% endif %}
+          <div class="prog-sub"><small>{% t "বিষয়" %}</small><div class="subjs">{% for n in c.subject_names %}<span class="subj">{{ n|tr }}</span>{% endfor %}</div></div>
+          <a class="prog-more" href="{% url 'web_course' c.slug %}">{% t "কোর্সের বিস্তারিত দেখো" %} <i class="bi bi-arrow-right"></i></a>
         </article>
-        <article class="card c1 prog">
-          <div class="prog-top"><div class="ic slate"><i class="bi bi-journal-bookmark"></i></div><span class="cls">{% t "নবম–দশম" %}</span></div>
-          <h3>{% t "SSC একাডেমিক" %}</h3>
-          <p class="prog-note">{% t "এসএসসি প্রস্তুতি কোচিং" %}</p>
-          <div class="prog-sub"><small>{% t "বিষয়" %}</small><div class="subjs"><span class="subj">{% t "পদার্থবিজ্ঞান" %}</span><span class="subj">{% t "রসায়ন" %}</span><span class="subj">{% t "সাধারণ গণিত" %}</span><span class="subj">{% t "উচ্চতর গণিত" %}</span><span class="subj">{% t "আইসিটি" %}</span></div></div>
-        </article>
-        <article class="card c1 prog">
-          <div class="prog-top"><div class="ic slate"><i class="bi bi-award"></i></div><span class="cls">{% t "অষ্টম" %}</span></div>
-          <h3>{% t "৮ম শ্রেণির বৃত্তি প্রস্তুতি" %}</h3>
-          <p class="prog-note">{% t "বৃত্তি পরীক্ষার জন্য নিয়মিত ক্লাস ও মডেল টেস্ট" %}</p>
-          <div class="prog-sub"><small>{% t "বিষয়" %}</small><div class="subjs"><span class="subj">{% t "বৃত্তি প্রস্তুতি কোচিং" %}</span></div></div>
-        </article>
+        {% endfor %}
       </div>
     </div>
   </section>
@@ -167,7 +194,7 @@
             <h3>{% t "শাফায়েত আজমীর" %}</h3>
             <div class="tmeta"><span><i class="bi bi-mortarboard"></i>{% t "রুয়েট · CSE'16" %}</span><span><i class="bi bi-clock-history"></i>{% t "৯+ বছরের অভিজ্ঞতা" %}</span></div>
             <div class="tsub"><small>{% t "বিষয়" %}</small><span class="subj">{% t "পদার্থবিজ্ঞান" %}</span></div>
-            <ul class="tlist"><li>{% t "প্রাক্তন ক্যাডেট, মির্জাপুর ক্যাডেট কলেজ" %}</li><li>{% t "প্রাক্তন ইন্সট্রাক্টর, উদ্ভাস" %}</li><li>{% t "একাডেমিক সদস্য, ফিজিক্স অলিম্পিয়াড" %}</li></ul>
+            <ul class="tlist"><li>{% t "প্রাক্তন ক্যাডেট, মির্জাপুর ক্যাডেট কলেজ" %}</li><li>{% t "প্রাক্তন ইন্সট্রাক্টর, উদ্ভাস" %}</li><li>{% t "একাডেমিক সদস্য, ফিজিক্স অলিম্পিয়াড" %}</li><li>{% t "ইঞ্জিনিয়ারিং ও বিশ্ববিদ্যালয় ভর্তি কোর্সে পাঠদানে অভিজ্ঞ" %}</li><li>{% t "নবম–দ্বাদশ শ্রেণির পাঠদানে অভিজ্ঞ" %}</li></ul>
             <a class="tcall" href="tel:+8801721037637"><i class="bi bi-telephone-fill"></i>01721-037637</a>
           </div>
         </article>
@@ -178,7 +205,7 @@
             <p class="trole">{% t "পরিচালক · অন্বেষা" %}</p>
             <div class="tmeta"><span><i class="bi bi-mortarboard"></i>{% t "রুয়েট · CSE'17" %}</span><span><i class="bi bi-clock-history"></i>{% t "৮+ বছরের অভিজ্ঞতা" %}</span></div>
             <div class="tsub"><small>{% t "বিষয়" %}</small><span class="subj">{% t "উচ্চতর গণিত" %}</span><span class="subj">{% t "সাধারণ গণিত" %}</span><span class="subj">{% t "আইসিটি" %}</span></div>
-            <ul class="tlist"><li>{% t "পরিচালক · অংকভার্স" %}</li></ul>
+            <ul class="tlist"><li>{% t "পরিচালক · অংকভার্স" %}</li><li>{% t "ইঞ্জিনিয়ারিং ও বিশ্ববিদ্যালয় ভর্তি কোর্সে পাঠদানে অভিজ্ঞ" %}</li><li>{% t "নবম–দ্বাদশ শ্রেণির পাঠদানে অভিজ্ঞ" %}</li></ul>
             
             <p class="tcall"><i class="bi bi-telephone-fill"></i><a href="tel:+8801774517825">01774-517825</a><span>·</span><a href="tel:+8801571346877">01571-346877</a></p>
           </div>
@@ -200,7 +227,7 @@
         </ul>
         <div class="cta-row">
           <a class="btn pri" href="tel:+8801774517825"><i class="bi bi-telephone"></i> {% t "এখনই কল করো" %}</a>
-          <a class="btn" href="https://wa.me/8801774517825" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i> WhatsApp</a>
+          <a class="btn" href="https://wa.me/8801571346877" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i> WhatsApp</a>
           <a class="btn" href="https://www.google.com/maps/search/?api=1&query=Town+Colony+Charmatha+Sherpur+Bogura" target="_blank" rel="noopener"><i class="bi bi-map"></i> {% t "ম্যাপে দেখো" %}</a>
         </div>
       </div>
