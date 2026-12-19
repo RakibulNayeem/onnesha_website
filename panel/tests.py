@@ -228,7 +228,9 @@ class FeeDesk(PanelBase):
         desk = self.client.get(reverse("panel_collect"), {"who": str(self.student.pk), "partial": 1}).content.decode()
         self.assertIn("SSC 29", desk); self.assertNotIn("<html", desk); self.assertNotIn("<button", desk)   # rows are links, with no form
         self.assertIn(reverse("panel_collect_student", args=[self.student.pk]), desk)
-        self.assertContains(self.client.get(reverse("panel_collect_student", args=[self.student.pk])), "Save &amp; open receipt")
+        page = self.client.get(reverse("panel_collect_student", args=[self.student.pk]))
+        self.assertContains(page, "Save &amp; open receipt"); self.assertContains(page, "generated automatically")
+        self.assertNotContains(page, "Receipt / txn no.")
         self.assertRedirects(self.client.get(reverse("panel_fees"), {"tab": "collect", "who": "s1"}), reverse("panel_collect") + "?tab=collect&who=s1", fetch_redirect_response=False)
         r = self.client.post(reverse("panel_collect_student", args=[self.student.pk]), {"do": "collect", "month": "2026-12", "fee": 800, "amount": 800, "method": "cash"})
         pay = FeePayment.objects.get()

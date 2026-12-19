@@ -181,6 +181,8 @@ class FeePaymentForm(forms.ModelForm):
         model = FeePayment
         fields = ["month", "amount", "paid_on", "method", "reference", "note"]
         widgets = {"paid_on": forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"})}
+        labels = {"reference": "Transaction ID (optional)"}
+        help_texts = {"reference": "bKash / Nagad ID. The receipt number is generated automatically."}
 
     def clean_month(self):
         return self.cleaned_data["month"].replace(day=1)

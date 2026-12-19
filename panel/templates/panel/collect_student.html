@@ -17,8 +17,9 @@
     <div class="prow2"><label>Amount received ৳<input type="number" name="amount" min="1" required value="{% if c.left %}{{ c.left }}{% endif %}" autofocus></label>
       <label>Payment date<input type="date" name="paid_on" value="{{ today|date:'Y-m-d' }}"></label></div>
     <div class="prow2"><label>Method<select name="method">{% for k, l in methods %}<option value="{{ k }}">{{ l }}</option>{% endfor %}</select></label>
-      <label>Receipt / txn no.<input type="text" name="reference" maxlength="40"></label></div>
+      <label>Transaction ID <span style="font-weight:500">(optional)</span><input type="text" name="reference" maxlength="40" placeholder="bKash / Nagad ID"></label></div>
     <label>Note<input type="text" name="note" maxlength="200"></label>
+    <p class="muted" style="font-size:.85rem;margin:0">The receipt number is generated automatically when you save.</p>
     <button class="btn pri">Save &amp; open receipt</button></form></div>
 
 <div class="pcard"><h2>Fee status</h2>
@@ -27,6 +28,6 @@
     <td><span class="pst {% if r.status == 'paid' %}approved{% elif r.status == 'overdue' %}off{% elif r.status == 'partial' %}draft{% endif %}">{{ r.status|capfirst }}</span></td></tr>{% endfor %}</tbody></table>
   {% else %}<p class="muted">No fee set yet. It is set when you receive the first payment.</p>{% endif %}
   {% if history %}<h2 style="margin-top:1.2rem">Recent payments</h2><table class="ptable"><tbody>
-  {% for p in history %}<tr {% if p.voided %}style="opacity:.55;text-decoration:line-through"{% endif %}><td>{% if p.purpose == 'admission' %}Admission{% else %}{{ p.month|date:"M Y" }}{% endif %}</td><td>৳{{ p.amount }}</td><td>{{ p.paid_on|date:"j M Y" }}<small>{{ p.get_method_display }}{% if p.reference %} · {{ p.reference }}{% endif %}</small></td><td class="r"><a class="btn sm flat" href="{% url 'panel_payment_edit' p.pk %}">Edit</a> <a class="btn sm flat" href="{% url 'panel_receipt' p.pk %}">View</a> <a class="btn sm" href="{% url 'panel_receipt' p.pk %}?print=1" target="_blank" rel="noopener" aria-label="Print receipt"><i class="bi bi-printer"></i></a></td></tr>{% endfor %}</tbody></table>{% endif %}</div>
+  {% for p in history %}<tr {% if p.voided %}style="opacity:.55;text-decoration:line-through"{% endif %}><td><b>R{{ p.pk|stringformat:"05d" }}</b><small>{% if p.purpose == 'admission' %}Admission{% else %}{{ p.month|date:"M Y" }}{% endif %}</small></td><td>৳{{ p.amount }}</td><td>{{ p.paid_on|date:"j M Y" }}<small>{{ p.get_method_display }}{% if p.reference %} · {{ p.reference }}{% endif %}</small></td><td class="r"><a class="btn sm flat" href="{% url 'panel_payment_edit' p.pk %}">Edit</a> <a class="btn sm flat" href="{% url 'panel_receipt' p.pk %}">View</a> <a class="btn sm" href="{% url 'panel_receipt' p.pk %}?print=1" target="_blank" rel="noopener" aria-label="Print receipt"><i class="bi bi-printer"></i></a></td></tr>{% endfor %}</tbody></table>{% endif %}</div>
 </div>
 {% endblock %}
