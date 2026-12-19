@@ -148,3 +148,6 @@
 .pcardrow{display:grid;grid-template-columns:1.3fr 1fr;gap:1.4rem;margin-top:1.2rem;padding-top:1.2rem;border-top:1px solid var(--pline,var(--line))}@media(max-width:860px){.pcardrow{grid-template-columns:1fr}}
 .pstud h3,.pcollectform h3{margin:0 0 .8rem;font-size:1.05rem}.pcollectform{display:grid;gap:.6rem;align-content:start;background:color-mix(in srgb,var(--brand) 6%,transparent);padding:1rem;border-radius:12px}
 .psec{font-size:1.05rem;margin:1.6rem 0 .7rem}
+.ptabs{display:flex;gap:.4rem;margin:0 0 1.2rem;border-bottom:1px solid var(--pline,var(--line))}
+.ptabs a{padding:.6rem 1rem;font-weight:700;color:var(--muted);text-decoration:none;border-bottom:3px solid transparent;margin-bottom:-1px;display:flex;gap:.4rem;align-items:center}
+.ptabs a:hover{color:var(--ink)}.ptabs a.on{color:var(--brand);border-bottom-color:var(--brand)}

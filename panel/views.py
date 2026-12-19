@@ -479,17 +479,17 @@ def _desk_card(u, month):
 
 @panel_view(roles.can_manage_users)
 def fee_dues(request):
-    """Collect a fee at the desk (find a student by ID or name, pick the month) and look up fee status by month or student."""
+    """Two tabs: every student's fee status for a month, and a desk to collect a fee (find by ID or name, pick the month)."""
     if request.method == "POST" and request.POST.get("do") == "collect":
         return _collect(request)
     today_month = fees.first_of(timezone.localdate())
+    tab = "collect" if request.GET.get("tab") == "collect" or "who" in request.GET else "status"
     # -- collect: find the student
     who = request.GET.get("who", "").strip()
     cmonth = fees.parse_month(request.GET.get("cmonth"), today_month)
     matches = _find_student(who)
     card = _desk_card(matches[0], cmonth) if len(matches) == 1 else None
-    # -- status lookup: only when asked for (a month, a search, a class or a status)
-    asked = any(k in request.GET for k in ("show", "q", "batch", "status"))
+    # -- status: every student as a row for the chosen month, narrowed by class, status or a search
     month = fees.parse_month(request.GET.get("month"), today_month)
     want, q, batch = request.GET.get("status", ""), request.GET.get("q", "").strip(), request.GET.get("batch", "")
     rows, totals = [], {"fee": 0, "paid": 0}
@@ -508,11 +508,11 @@ def fee_dues(request):
         if charged:
             totals["fee"] += a.monthly_fee
             totals["paid"] += min(paid, a.monthly_fee)
-        if asked and (not want or want == st):
+        if not want or want == st:
             rows.append({"u": u, "name": _name(u), "batch": batch_of(u) or "No class set", "fee": a.monthly_fee if a else 0, "paid": paid,
                          "left": max(a.monthly_fee - paid, 0) if charged else 0, "status": st, "charged": charged})
     return render(request, "panel/fees.html", {"nav": nav(request), "section": "fees", "who": who, "cmonth": cmonth, "matches": matches, "card": card,
-        "methods": FeePayment.METHODS, "asked": asked, "rows": rows, "month": month, "q": q, "want": want, "batch": batch, "batches": _batches(),
+        "methods": FeePayment.METHODS, "tab": tab, "rows": rows, "month": month, "q": q, "want": want, "batch": batch, "batches": _batches(),
         "totals": totals, "left": totals["fee"] - totals["paid"], "labels": {**fees.LABELS, "nofee": "No fee set"},
         "prev": fees.parse_month(f"{month.year - (month.month == 1)}-{(month.month - 2) % 12 + 1}"), "next": fees.next_month(month)})
 
@@ -527,7 +527,7 @@ def fee_receipt(request, pk):
     resp = render(request, "panel/receipt.html", {"p": pay, "u": u, "name": _name(u), "batch": batch_of(u), "no": f"R{pay.pk:05d}",
                                                     "fee": account.monthly_fee if account else 0, "month_paid": month_paid,
                                                     "left": max((account.monthly_fee if account else 0) - month_paid, 0),
-                                                    "back": reverse("panel_fees") + f"?month={pay.month:%Y-%m}",
+                                                    "back": reverse("panel_fees") + f"?tab=collect&cmonth={pay.month:%Y-%m}",
                                                     "download": request.GET.get("download") == "1"})
     if request.GET.get("download") == "1":
         resp["Content-Disposition"] = f'attachment; filename="receipt-R{pay.pk:05d}.html"'

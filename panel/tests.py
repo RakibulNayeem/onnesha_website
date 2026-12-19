@@ -222,10 +222,11 @@ class FeeDesk(PanelBase):
         from exams.models import FeePayment, Profile
         Profile.objects.update_or_create(user=self.student, defaults={"level": "ssc", "batch_year": 2029})
         self.client.force_login(self.adm)
-        self.assertNotIn("s1", self.client.get(reverse("panel_fees")).content.decode().split("Fee status")[1])   # no list until asked
+        bare = self.client.get(reverse("panel_fees")).content.decode()
+        self.assertIn("s1", bare); self.assertIn("SSC 29", bare)           # every student is a row on the first tab
+        self.assertNotIn("s1", self.client.get(reverse("panel_fees"), {"tab": "collect"}).content.decode().split("Collect a fee")[1])
         desk = self.client.get(reverse("panel_fees"), {"who": str(self.student.pk)}).content.decode()
         self.assertIn("Receive fee for", desk); self.assertIn("SSC 29", desk)
-        self.assertIn("s1", self.client.get(reverse("panel_fees"), {"show": 1}).content.decode().split("Fee status")[1])
         r = self.client.post(reverse("panel_fees"), {"do": "collect", "id": self.student.pk, "month": "2026-12", "fee": 800, "amount": 800, "method": "cash"})
         pay = FeePayment.objects.get()
         self.assertRedirects(r, reverse("panel_receipt", args=[pay.pk]), fetch_redirect_response=False)
