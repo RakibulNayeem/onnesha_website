@@ -15,7 +15,7 @@ from django.utils import timezone
 
 from exams import roles
 from exams import fees, plans
-from exams.models import Assessment, BatchFee, Profile, BatchFeeMonth, Chapter, Exam, FeeAccount, FeePayment, Mark, PremiumPlan, Question, PaymentProof, Source, Subject, Subscription, Track
+from exams.models import Assessment, BatchFee, FeeLog, Profile, BatchFeeMonth, Chapter, Exam, FeeAccount, FeePayment, Mark, PremiumPlan, Question, PaymentProof, Source, Subject, Subscription, Track
 
 from .forms import CONTENT, AdmitStudentForm, AssessmentForm, BatchFeeForm, BatchMonthForm, FeeAccountForm, FeePaymentForm, PremiumPlanForm, QuestionForm, UserForm, content_form
 
@@ -486,12 +486,14 @@ def student_detail(request, pk):
         if one_time:
             pay.purpose, pay.month = "admission", account.start_month
         pay.save()
+        fees.log_payment(pay, "recorded", request.user, "Admission fee" if one_time else f"For {pay.month:%B %Y}")
         messages.success(request, f"Recorded ৳{pay.amount} for " + ("the admission fee." if one_time else f"{pay.month:%B %Y}."))
         return redirect("panel_student", pk=u.pk)
     if do == "void":
         pay = get_object_or_404(FeePayment, pk=request.POST.get("id"), user=u)
         pay.voided = not pay.voided
         pay.save(update_fields=["voided"])
+        fees.log_payment(pay, "voided" if pay.voided else "restored", request.user)
         messages.info(request, "Payment voided." if pay.voided else "Payment restored.")
         return redirect("panel_student", pk=u.pk)
     marks = Mark.objects.filter(user=u).select_related("assessment").order_by("-assessment__date")
@@ -535,6 +537,7 @@ def _collect(request, u):
     pay.user, pay.recorded_by = u, request.user
     pay.purpose = "admission" if one_time else "monthly"
     pay.save()
+    fees.log_payment(pay, "recorded", request.user, "Admission fee" if one_time else f"For {pay.month:%B %Y}")
     return redirect("panel_receipt", pk=pay.pk)
 
 
@@ -592,6 +595,52 @@ def fee_collect_student(request, pk):
         "ledger": ledger[:12], "labels": fees.LABELS, "today": timezone.localdate(),
         "latest": u.fee_payments.filter(voided=False).order_by("-created").first(),
         "history": u.fee_payments.select_related("recorded_by")[:10]})
+
+
+@panel_view(roles.can_manage_users)
+def fee_payment_edit(request, pk):
+    """Correct a payment (amount, month, date, method, reference, note) or delete it for good."""
+    pay = get_object_or_404(FeePayment.objects.select_related("user"), pk=pk, user__in=plain_students())
+    u, admission = pay.user, pay.purpose == "admission"
+    back = reverse("panel_collect_student", args=[u.pk])
+    if request.method == "POST" and request.POST.get("do") == "delete":
+        no, amt = f"R{pay.pk:05d}", pay.amount
+        fees.log_payment(pay, "deleted", request.user, f"{'Admission fee' if admission else pay.month.strftime('%B %Y')}, {pay.get_method_display()}"
+                         + (f", {pay.reference}" if pay.reference else "") + (" (was voided)" if pay.voided else ""))
+        pay.delete()
+        messages.info(request, f"Payment {no} (৳{amt}) was deleted.")
+        return redirect(back)
+    data = request.POST.copy() if request.method == "POST" else None
+    if data is not None and admission:
+        data["month"] = f"{pay.month:%Y-%m}"          # an admission payment is not tied to a month
+    old = fees.snapshot(pay)
+    form = FeePaymentForm(data, instance=pay)
+    if data is not None and form.is_valid():
+        form.save()
+        if diff := fees.changes(old, pay):
+            fees.log_payment(pay, "edited", request.user, diff)
+        messages.success(request, f"Payment R{pay.pk:05d} updated.")
+        return redirect(back)
+    return render(request, "panel/payment_form.html", {"nav": nav(request), "section": "collect", "p": pay, "u": u, "name": _name(u), "form": form,
+                                                       "no": f"R{pay.pk:05d}", "admission": admission, "back": back,
+                                                       "log": FeeLog.objects.filter(payment_id=pay.pk)[:20]})
+
+
+@panel_view(roles.can_manage_users)
+def fee_log(request):
+    """Every change to a fee payment: who, when, what. Newest first."""
+    q, action = request.GET.get("q", "").strip().lstrip("#"), request.GET.get("action", "")
+    qs = FeeLog.objects.all()
+    if action in dict(FeeLog.ACTIONS):
+        qs = qs.filter(action=action)
+    if q:
+        cond = Q(student_name__icontains=q) | Q(by_name__icontains=q)
+        if q.lower().startswith("r") and q[1:].isdigit():
+            cond |= Q(payment_id=int(q[1:]))
+        elif q.isdigit():
+            cond |= Q(payment_id=int(q)) | Q(user_id=int(q))
+        qs = qs.filter(cond)
+    return render(request, "panel/fee_log.html", {"nav": nav(request), "section": "feelog", "page": page(request, qs, 50), "q": q, "action": action, "actions": FeeLog.ACTIONS})
 
 
 @panel_view(roles.can_manage_users)

@@ -382,3 +382,70 @@ class AdmitStudent(PanelBase):
         self.assertNotContains(self.client.get(reverse("panel_receipt", args=[pay.pk])), "window.print()</script>")
         row = self.client.get(reverse("panel_fees"), {"month": "2027-05"}).content.decode()
         self.assertIn("admission fee only", row)
+
+
+class EditPayments(PanelBase):
+    def setUp(self):
+        super().setUp()
+        from exams.models import FeeAccount, FeePayment
+        self.acct = FeeAccount.objects.create(user=self.student, monthly_fee=500, start_month="2026-12-01")
+        self.pay = FeePayment.objects.create(user=self.student, month="2026-12-01", amount=300, recorded_by=self.adm)
+
+    def test_edit_changes_the_payment_and_the_dues(self):
+        self.client.force_login(self.adm)
+        url = reverse("panel_payment_edit", args=[self.pay.pk])
+        self.assertContains(self.client.get(url), "Save changes")
+        r = self.client.post(url, {"month": "2026-12", "amount": 500, "paid_on": "2026-12-05", "method": "bkash", "reference": "TX9", "note": "fixed"})
+        self.assertRedirects(r, reverse("panel_collect_student", args=[self.student.pk]), fetch_redirect_response=False)
+        self.pay.refresh_from_db()
+        self.assertEqual((self.pay.amount, self.pay.method, self.pay.reference), (500, "bkash", "TX9"))
+        self.assertIn("Paid", self.client.get(reverse("panel_fees"), {"month": "2026-12"}).content.decode())
+        bad = self.client.post(url, {"month": "2026-12", "amount": 0, "paid_on": "2026-12-05", "method": "cash"})
+        self.assertEqual(bad.status_code, 200)
+        self.pay.refresh_from_db(); self.assertEqual(self.pay.amount, 500)
+
+    def test_delete_removes_it_and_an_admission_payment_keeps_its_month(self):
+        from exams.models import FeePayment
+        adm = FeePayment.objects.create(user=self.student, month="2026-11-01", amount=100, purpose="admission")
+        self.client.force_login(self.adm)
+        self.client.post(reverse("panel_payment_edit", args=[adm.pk]), {"month": "2030-01", "amount": 150, "paid_on": "2026-12-05", "method": "cash"})
+        adm.refresh_from_db(); self.assertEqual((adm.amount, str(adm.month)), (150, "2026-11-01"))
+        self.client.post(reverse("panel_payment_edit", args=[self.pay.pk]), {"do": "delete"})
+        self.assertFalse(FeePayment.objects.filter(pk=self.pay.pk).exists())
+        self.assertTrue(FeePayment.objects.filter(pk=adm.pk).exists())
+
+    def test_only_admins_edit_or_delete(self):
+        from exams.models import FeePayment
+        for who in (self.teacher, self.student):
+            self.client.force_login(who)
+            url = reverse("panel_payment_edit", args=[self.pay.pk])
+            self.assertEqual(self.client.get(url).status_code, 403)
+            self.assertEqual(self.client.post(url, {"do": "delete"}).status_code, 403)
+        self.assertTrue(FeePayment.objects.filter(pk=self.pay.pk).exists())
+
+
+class PaymentLog(PanelBase):
+    def test_every_change_is_logged_and_survives_deletion(self):
+        from exams.models import FeeAccount, FeeLog, FeePayment
+        FeeAccount.objects.create(user=self.student, monthly_fee=500, start_month="2026-12-01")
+        self.client.force_login(self.adm)
+        self.client.post(reverse("panel_collect_student", args=[self.student.pk]), {"do": "collect", "month": "2026-12", "amount": 300, "method": "cash"})
+        pay = FeePayment.objects.get()
+        edit = reverse("panel_payment_edit", args=[pay.pk])
+        self.client.post(edit, {"month": "2026-12", "amount": 500, "paid_on": f"{pay.paid_on}", "method": "bkash", "reference": "", "note": ""})
+        self.client.post(edit, {"month": "2026-12", "amount": 500, "paid_on": f"{pay.paid_on}", "method": "bkash", "reference": "", "note": ""})   # no change: not logged
+        self.client.post(reverse("panel_student", args=[self.student.pk]), {"do": "void", "id": pay.pk})
+        self.client.post(reverse("panel_student", args=[self.student.pk]), {"do": "void", "id": pay.pk})
+        self.client.post(edit, {"do": "delete"})
+        self.assertEqual([l.action for l in FeeLog.objects.order_by("pk")], ["recorded", "edited", "voided", "restored", "deleted"])
+        edited = FeeLog.objects.get(action="edited")
+        self.assertIn("amount ৳300 → ৳500", edited.detail); self.assertIn("method cash → bkash", edited.detail)
+        self.assertTrue(all(l.by_name == "a1" and l.payment_id == pay.pk for l in FeeLog.objects.all()))
+        html = self.client.get(reverse("panel_fee_log")).content.decode()      # the page still shows the deleted payment
+        self.assertIn("Deleted", html); self.assertIn(f"R{pay.pk:05d}", html)
+        self.assertIn("Deleted", self.client.get(reverse("panel_fee_log"), {"q": f"R{pay.pk}", "action": "deleted"}).content.decode())
+
+    def test_only_admins_read_the_log(self):
+        for who in (self.teacher, self.student):
+            self.client.force_login(who)
+            self.assertEqual(self.client.get(reverse("panel_fee_log")).status_code, 403)

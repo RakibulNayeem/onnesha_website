@@ -441,3 +441,24 @@ class BatchFeeMonth(models.Model):
 
     def __str__(self):
         return f"{self.batch} {self.month:%b %Y}: ৳{self.charged}"
+
+
+class FeeLog(models.Model):
+    """Who did what to a fee payment, kept even after the payment is deleted (so it stores no link to the payment)."""
+    ACTIONS = [("recorded", "Recorded"), ("edited", "Edited"), ("voided", "Voided"), ("restored", "Restored"), ("deleted", "Deleted")]
+    payment_id = models.PositiveIntegerField(db_index=True)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+")
+    student_name = models.CharField(max_length=150)
+    action = models.CharField(max_length=9, choices=ACTIONS)
+    amount = models.PositiveIntegerField()
+    month = models.DateField(null=True)
+    detail = models.CharField(max_length=500, blank=True)
+    by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+")
+    by_name = models.CharField(max_length=150)
+    at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-at", "-pk"]
+
+    def __str__(self):
+        return f"{self.by_name} {self.action} R{self.payment_id:05d}"

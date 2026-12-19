@@ -42,7 +42,7 @@ var k=document.getElementById('id_kind');if(k){var wo=document.getElementById('w
 <div class="pcard flush"><table class="ptable"><thead><tr><th>For</th><th>Amount</th><th>Received</th><th>Method</th><th>Recorded by</th><th></th></tr></thead><tbody>
 {% for p in history %}<tr {% if p.voided %}style="opacity:.55;text-decoration:line-through"{% endif %}><td>{{ p.month|date:"M Y" }}</td><td>৳{{ p.amount }}</td>
   <td>{{ p.paid_on|date:"j M Y" }}<small>{{ p.reference }}{% if p.note %} {{ p.note }}{% endif %}</small></td><td>{{ p.get_method_display }}</td><td>{{ p.recorded_by.username|default:"—" }}</td>
-  <td class="r"><a class="btn sm flat" href="{% url 'panel_receipt' p.pk %}">Receipt</a> <form method="post" style="display:inline">{% csrf_token %}<input type="hidden" name="do" value="void"><input type="hidden" name="id" value="{{ p.pk }}">
+  <td class="r"><a class="btn sm flat" href="{% url 'panel_payment_edit' p.pk %}">Edit</a> <a class="btn sm flat" href="{% url 'panel_receipt' p.pk %}">Receipt</a> <form method="post" style="display:inline">{% csrf_token %}<input type="hidden" name="do" value="void"><input type="hidden" name="id" value="{{ p.pk }}">
     <button class="btn sm {% if not p.voided %}danger{% endif %}" {% if not p.voided %}onclick="return confirm('Void this payment? It will stop counting.')"{% endif %}>{% if p.voided %}Restore{% else %}Void{% endif %}</button></form></td></tr>{% endfor %}</tbody></table></div>{% endif %}
 
 <h2 style="margin:1.4rem 0 .6rem;font-size:1.05rem">Marks</h2>

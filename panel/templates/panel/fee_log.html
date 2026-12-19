@@ -1,0 +1,14 @@
+{% extends "panel/base.html" %}{% block title %}Fee log{% endblock %}
+{% block body %}
+<header class="phead"><div><h1>Fee log</h1><p class="muted">Every payment recorded, edited, voided, restored or deleted: who did it and when. Entries stay even after a payment is deleted. Only Admins see this.</p></div></header>
+<form method="get" class="pfilters"><input type="search" name="q" value="{{ q }}" placeholder="Student, staff name, ID or receipt no. (R00012)…">
+  <select name="action" onchange="this.form.submit()"><option value="">Any action</option>{% for k, l in actions %}<option value="{{ k }}" {% if k == action %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  <button class="btn">Filter</button>{% if q or action %}<a class="btn flat" href="{% url 'panel_fee_log' %}">Clear</a>{% endif %}</form>
+<div class="pcard flush"><table class="ptable"><thead><tr><th>When</th><th>Action</th><th>Receipt</th><th>Student</th><th>Amount</th><th>By</th><th>Details</th></tr></thead><tbody>
+{% for l in page %}<tr><td>{{ l.at|date:"j M Y" }}<small>{{ l.at|date:"H:i" }}</small></td>
+  <td><span class="pst {% if l.action == 'deleted' or l.action == 'voided' %}off{% elif l.action == 'edited' %}draft{% else %}approved{% endif %}">{{ l.get_action_display }}</span></td>
+  <td>R{{ l.payment_id|stringformat:"05d" }}</td><td>{% if l.user_id %}<a href="{% url 'panel_student' l.user_id %}">{{ l.student_name }}</a>{% else %}{{ l.student_name }}{% endif %}</td>
+  <td>৳{{ l.amount }}{% if l.month %}<small>{{ l.month|date:"M Y" }}</small>{% endif %}</td><td>{{ l.by_name }}</td><td>{{ l.detail|default:"—" }}</td></tr>
+{% empty %}<tr><td colspan="7" class="pempty muted">Nothing logged yet. Entries appear as payments are recorded or changed.</td></tr>{% endfor %}</tbody></table></div>
+{% if page.paginator.num_pages > 1 %}<nav class="ppager">{% if page.has_previous %}<a class="btn sm" href="?q={{ q }}&action={{ action }}&page={{ page.previous_page_number }}">← Newer</a>{% endif %}<span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>{% if page.has_next %}<a class="btn sm" href="?q={{ q }}&action={{ action }}&page={{ page.next_page_number }}">Older →</a>{% endif %}</nav>{% endif %}
+{% endblock %}

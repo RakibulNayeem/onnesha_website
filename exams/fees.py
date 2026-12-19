@@ -99,3 +99,25 @@ def record_month(batch, month, regular=None, charged=None):
         defaults={"regular": batch.monthly_fee if regular is None else regular,
                   "charged": batch.effective_fee if charged is None else charged})
     return obj
+
+
+# ---- the payment log ----------------------------------------------------------------------------
+_WATCHED = (("amount", "amount", lambda v: f"৳{v}"), ("month", "month", lambda v: f"{v:%b %Y}"), ("paid_on", "date", lambda v: f"{v:%d %b %Y}"),
+            ("method", "method", str), ("reference", "receipt no.", lambda v: v or "none"), ("note", "note", lambda v: v or "none"))
+
+
+def snapshot(pay):
+    """The editable fields of a payment, to compare with after it is changed."""
+    return {f: getattr(pay, f) for f, _, _ in _WATCHED}
+
+
+def changes(old, pay):
+    """'amount ৳300 → ৳500; method cash → bkash' for whatever changed since `old`."""
+    return "; ".join(f"{label} {show(old[f])} → {show(getattr(pay, f))}" for f, label, show in _WATCHED if old[f] != getattr(pay, f))
+
+
+def log_payment(pay, action, by, detail=""):
+    from .models import FeeLog
+    u = pay.user
+    return FeeLog.objects.create(payment_id=pay.pk, user=u, student_name=u.get_full_name() or u.username, action=action, amount=pay.amount,
+                                 month=pay.month, detail=detail[:500], by=by, by_name=by.get_username())

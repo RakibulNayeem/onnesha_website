@@ -1,0 +1,16 @@
+{% extends "panel/base.html" %}{% block title %}Edit payment {{ no }}{% endblock %}
+{% block body %}
+<header class="phead"><div><div class="crumbs"><a href="{% url 'panel_collect' %}">Collect fees</a> · <a href="{{ back }}">{{ name }}</a></div><h1>Payment {{ no }}</h1>
+  <p class="muted">{{ name }} · {% if admission %}admission fee{% else %}monthly fee for {{ p.month|date:"F Y" }}{% endif %}{% if p.voided %} · <b>voided</b>{% endif %} · recorded {{ p.created|date:"j M Y" }}{% if p.recorded_by %} by {{ p.recorded_by.username }}{% endif %}</p></div>
+  <a class="btn" href="{% url 'panel_receipt' p.pk %}">View receipt</a></header>
+<form method="post" class="pcard narrow" autocomplete="off">{% csrf_token %}{% if form.non_field_errors %}<div class="perr">{{ form.non_field_errors }}</div>{% endif %}
+  <div class="prow2">{% if admission %}<div class="pfield"><label>For</label><input type="text" value="Admission fee" disabled></div>{% else %}{% include "panel/_field.html" with f=form.month %}{% endif %}{% include "panel/_field.html" with f=form.amount %}</div>
+  <div class="prow2">{% include "panel/_field.html" with f=form.paid_on %}{% include "panel/_field.html" with f=form.method %}</div>
+  {% include "panel/_field.html" with f=form.reference %}{% include "panel/_field.html" with f=form.note %}
+  <p class="muted" style="font-size:.88rem">Changing the amount or month changes the student's dues straight away. The receipt number stays the same.</p>
+  <div class="pbtns"><button class="btn pri">Save changes</button><a class="btn flat" href="{{ back }}">Cancel</a></div></form>
+<form method="post" class="pdel">{% csrf_token %}<input type="hidden" name="do" value="delete">
+  <button class="btn danger" onclick="return confirm('Delete payment {{ no }} (৳{{ p.amount }}) for good? This cannot be undone. To keep a record, void it on the student page instead.')">Delete payment</button></form>
+{% if log %}<h2 style="margin:1.4rem 0 .6rem;font-size:1.05rem">History of this payment</h2>
+<div class="pcard flush"><table class="ptable"><tbody>{% for l in log %}<tr><td>{{ l.at|date:"j M Y, H:i" }}</td><td><span class="pst {% if l.action == 'deleted' or l.action == 'voided' %}off{% elif l.action == 'edited' %}draft{% else %}approved{% endif %}">{{ l.get_action_display }}</span></td><td>{{ l.by_name }}<small>{{ l.detail }}</small></td></tr>{% endfor %}</tbody></table></div>{% endif %}
+{% endblock %}
