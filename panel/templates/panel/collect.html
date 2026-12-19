@@ -1,0 +1,18 @@
+{% extends "panel/base.html" %}{% block title %}Collect fees{% endblock %}
+{% block body %}
+<header class="phead"><div><h1>Collect fees</h1><p class="muted">Receive a monthly offline class fee, then print the receipt. Separate from Premium; only Admins see this.</p></div></header>
+<section class="pcard pdesk"><div class="pfind" id="deskfind"><label>Student name, ID or phone<input type="search" id="who" value="{{ who }}" placeholder="Start typing…" autocomplete="off" autofocus></label>
+  <label>Month<input type="month" id="cmonth" value="{{ cmonth|date:'Y-m' }}" required></label></div>
+  <p class="muted" style="margin:.7rem 0 0;font-size:.85rem">Fee for <b id="mlabel">{{ cmonth|date:"F Y" }}</b>. Results update as you type.</p>
+  <div id="rows" class="pcrows" aria-live="polite">{% include "panel/_collect_rows.html" %}</div></section>
+{% endblock %}
+{% block scripts %}<script>
+(function(){var who=document.getElementById('who'),mon=document.getElementById('cmonth'),box=document.getElementById('rows'),t,seq=0,ctl;
+function load(){var n=++seq,q=who.value.trim(),url='{% url "panel_collect" %}?partial=1&who='+encodeURIComponent(q)+'&cmonth='+encodeURIComponent(mon.value);
+  if(ctl)ctl.abort();ctl=new AbortController();
+  fetch(url,{signal:ctl.signal,headers:{'X-Requested-With':'fetch'}}).then(function(r){return r.text()}).then(function(h){if(n===seq)box.innerHTML=h;
+    history.replaceState(null,'','?who='+encodeURIComponent(q)+'&cmonth='+encodeURIComponent(mon.value));}).catch(function(){});}
+who.addEventListener('input',function(){clearTimeout(t);t=setTimeout(load,180)});
+mon.addEventListener('change',function(){document.getElementById('mlabel').textContent=mon.value;load()});
+})();
+</script>{% endblock %}

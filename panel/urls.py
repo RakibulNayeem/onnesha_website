@@ -16,6 +16,7 @@ urlpatterns = [
     path("students/", views.students, name="panel_students"),
     path("students/<int:pk>/", views.student_detail, name="panel_student"),
     path("fees/", views.fee_dues, name="panel_fees"),
+    path("fees/collect/", views.fee_collect, name="panel_collect"),
     path("fees/receipt/<int:pk>/", views.fee_receipt, name="panel_receipt"),
     path("marks/", views.assessments, name="panel_assessments"),
     path("marks/new/", views.assessment_edit, name="panel_assessment_new"),

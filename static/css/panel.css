@@ -153,3 +153,10 @@
 .ptabs a:hover{color:var(--ink)}.ptabs a.on{color:var(--brand);border-bottom-color:var(--brand)}
 .phist{border-top:1px dashed var(--pline,var(--line))}.phist summary{cursor:pointer;padding:.55rem 1rem;color:var(--muted);font-weight:600;font-size:.85rem}
 .phist-in{padding:.2rem 1rem 1rem}.phist-in .ptable{margin-bottom:.8rem}
+.pcrows{margin-top:1rem;display:grid;gap:.7rem}
+.pcrow{display:grid;grid-template-columns:minmax(180px,1.2fr) minmax(150px,.9fr) 3fr;gap:.8rem 1.2rem;align-items:center;padding:.8rem 1rem;border:1px solid var(--pline,var(--line));border-radius:12px;background:var(--pcard,var(--card))}
+.pc-who small,.pc-st small{display:block;color:var(--muted);font-size:.8rem;margin-top:.15rem}
+.pc-in{display:flex;flex-wrap:wrap;gap:.6rem;align-items:end;justify-content:flex-end}
+.pc-in label{display:grid;gap:.15rem;font-size:.72rem;font-weight:700;color:var(--muted)}
+.pc-in input,.pc-in select{border:1.5px solid var(--pline,var(--line));border-radius:8px;padding:.4rem .55rem;background:var(--pcard,var(--card));color:var(--ink);font:inherit;font-size:.9rem;width:110px}.pc-in input[name=reference]{width:130px}
+@media(max-width:980px){.pcrow{grid-template-columns:1fr}.pc-in{justify-content:flex-start}}
