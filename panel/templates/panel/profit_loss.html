@@ -1,0 +1,13 @@
+{% extends "panel/base.html" %}{% block title %}Profit and loss{% endblock %}
+{% block body %}
+<header class="phead"><div><h1>Profit &amp; loss · {{ month|date:"F Y" }}</h1><p class="muted">Cash basis: money received in the month against money spent in it. Student fees count by the day they were received, plus approved Premium subscriptions.</p></div>
+  <div class="pbtns noprint"><a class="btn" href="?month={{ month|date:'Y-m' }}&csv=1"><i class="bi bi-filetype-csv"></i> CSV</a><button class="btn" onclick="window.print()"><i class="bi bi-printer"></i> Print</button></div></header>
+<form method="get" class="pfilters noprint"><input type="month" name="month" value="{{ month|date:'Y-m' }}"><button class="btn">Show</button></form>
+<div class="pstats"><div class="pstat ok"><span>Income</span><b>৳{{ cur.income }}</b><small>fees ৳{{ cur.fees }} · Premium ৳{{ cur.premium }}</small></div>
+  <div class="pstat warn"><span>Expenses</span><b>৳{{ cur.expenses }}</b><small><a href="{% url 'panel_expenses' %}?month={{ month|date:'Y-m' }}">see them →</a></small></div>
+  <div class="pstat {% if cur.profit >= 0 %}ok{% else %}warn{% endif %}"><span>{% if cur.profit >= 0 %}Profit{% else %}Loss{% endif %}</span><b>৳{{ cur.profit }}</b></div></div>
+<div class="pgrid"><section class="pcard flush"><h2 class="pad">Spending by category</h2><table class="ptable"><tbody>{% for l, v in cats %}<tr><td>{{ l }}</td><td class="r">৳{{ v }}</td></tr>{% empty %}<tr><td class="pempty muted">No expenses.</td></tr>{% endfor %}</tbody></table></section></div>
+<section class="pcard"><h2>Last 12 months</h2><div class="ptrend">{% for t in trend %}<div class="tcol{% if t.month == month %} on{% endif %}" title="{{ t.month|date:'M Y' }}: in ৳{{ t.income }}, out ৳{{ t.expenses }}, profit ৳{{ t.profit }}">
+  <div class="bars"><i class="e" style="height:{{ t.h_in }}%"></i><i class="g" style="height:{{ t.h_out }}%;background:#d97706"></i></div><b>{{ t.profit }}</b><small>{{ t.month|date:"M y" }}</small></div>{% endfor %}</div>
+  <p class="muted"><small>Pale bar: income. Orange bar: expenses. Number: profit (loss if negative).</small></p></section>
+{% endblock %}

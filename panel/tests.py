@@ -172,14 +172,18 @@ class FeesAndMarks(PanelBase):
         self.test = Assessment.objects.create(name="Monthly 1", total=50, level="ssc", batch_year=2029)
 
     def test_only_admins_reach_fees_and_marks(self):
-        urls = [reverse("panel_fees"), reverse("panel_collect"), reverse("panel_collect_student", args=[self.student.pk]), reverse("panel_admit"), reverse("panel_student", args=[self.student.pk]), reverse("panel_assessments"),
-                reverse("panel_marks", args=[self.test.pk])]
+        urls = [reverse("panel_fees"), reverse("panel_collect"), reverse("panel_collect_student", args=[self.student.pk]), reverse("panel_admit"), reverse("panel_student", args=[self.student.pk])]
+        marks = [reverse("panel_assessments"), reverse("panel_marks", args=[self.test.pk])]
+        for who in (self.teacher, self.mod, self.student):                 # Teachers and Moderators enter marks, but never see fees
+            self.client.force_login(who)
+            for u in marks:
+                self.assertEqual(self.client.get(u).status_code, 403 if who is self.student else 200, (who, u))
         for who in (self.teacher, self.mod, self.student):
             self.client.force_login(who)
             for u in urls:
                 self.assertEqual(self.client.get(u).status_code, 403, (who, u))
         self.client.logout()
-        for u in urls:
+        for u in urls + marks:
             self.assertEqual(self.client.get(u).status_code, 302)
         self.client.force_login(self.adm)
         for u in urls:
@@ -238,7 +242,7 @@ class FeeDesk(PanelBase):
         self.assertEqual(self.student.fee_account.monthly_fee, 800)
         rec = self.client.get(reverse("panel_receipt", args=[pay.pk]))
         self.assertContains(rec, f"R{pay.pk:05d}")
-        for bit in ("Onnesha logo", "একাডেমিক এন্ড এডমিশন কেয়ার", "01774-517825", "html2pdf.bundle.min.js", "Download PDF"):
+        for bit in ("Onnesha logo", "একাডেমিক এন্ড এডমিশন কেয়ার", "01774-517825", "?pdf=1&dl=1", "Download PDF"):
             self.assertContains(rec, bit)
 
     def test_missing_fee_collects_nothing_and_receipts_are_admin_only(self):
@@ -347,7 +351,7 @@ class AdmitStudent(PanelBase):
         self.client.force_login(self.adm)
         self.client.post(reverse("panel_admit"), self.data(monthly_fee=600))
         self.assertEqual(User.objects.get(username="01711111111").fee_account.monthly_fee, 600)
-        self.client.post(reverse("panel_admit"), self.data(phone="01733333333"))
+        self.client.post(reverse("panel_admit"), self.data(phone="01733333333", guardian_phone="01844444444"))
         self.assertFalse(hasattr(User.objects.get(username="01733333333"), "fee_account"))
 
     def test_taken_username_is_refused_and_only_admins_may_admit(self):
@@ -483,3 +487,283 @@ class BatchAdmissionFee(PanelBase):
         a = User.objects.get(username="01711111111").fee_account
         self.assertEqual((a.kind, a.one_time_fee), ("onetime", 3000))
         self.assertContains(self.client.get(reverse("panel_admit")), "batch-adm")
+
+
+class FinanceRelease(PanelBase):
+    """Cashier role, the monthly fee report, and the dues list with WhatsApp reminders."""
+    def setUp(self):
+        super().setUp()
+        from datetime import date
+        from exams.models import FeeAccount, FeePayment, Profile
+        self.cash = person("c1", roles.CASHIER)
+        self.today = date.today().replace(day=1)
+        p = self.student.profile
+        p.level, p.batch_year, p.guardian_phone, p.admitted_on = "ssc", 2029, "01712-345678", self.today
+        p.save()
+        self.other = person("s2")
+        Profile.objects.filter(user=self.other).update(level="ssc", batch_year=2029)
+        # s1 started 2 months ago and paid only part of the first month; s2 started this month and paid in full
+        self.start = date(self.today.year - (self.today.month < 3), (self.today.month - 3) % 12 + 1, 1)
+        FeeAccount.objects.create(user=self.student, monthly_fee=1000, start_month=self.start)
+        FeeAccount.objects.create(user=self.other, monthly_fee=500, start_month=self.today)
+        FeePayment.objects.create(user=self.student, month=self.start, amount=400, method="cash", recorded_by=self.adm)
+        FeePayment.objects.create(user=self.other, month=self.today, amount=500, method="bkash", recorded_by=self.adm)
+
+    def test_cashier_collects_but_cannot_touch_the_rest(self):
+        from exams.models import FeePayment
+        self.client.force_login(self.cash)
+        for name in ("panel_home", "panel_collect", "panel_dues", "panel_fee_report", "panel_fees"):
+            self.assertEqual(self.client.get(reverse(name)).status_code, 200, name)
+        pay = FeePayment.objects.first()
+        for url in (reverse("panel_payment_edit", args=[pay.pk]), reverse("panel_fee_log"), reverse("panel_pricing"), reverse("panel_users"),
+                    reverse("panel_students"), reverse("panel_student", args=[self.student.pk]), reverse("panel_questions"), reverse("panel_assessments")):
+            self.assertEqual(self.client.get(url).status_code, 403, url)
+        self.assertEqual(self.client.post(reverse("panel_payment_edit", args=[pay.pk]), {"do": "delete"}).status_code, 403)
+        r = self.client.post(reverse("panel_collect_student", args=[self.student.pk]), {"do": "collect", "month": f"{self.start:%Y-%m}", "amount": 100, "method": "cash"})
+        self.assertEqual(r.status_code, 302)
+        self.assertEqual(FeePayment.objects.filter(user=self.student).count(), 2)
+        home = self.client.get(reverse("panel_home")).content.decode()
+        self.assertIn("Collected this month", home); self.assertNotIn("Questions by subject", home); self.assertNotIn("Pricing", home)
+
+    def test_teacher_and_moderator_still_have_no_fee_access_and_admin_can_assign_cashier(self):
+        for who in (self.teacher, self.mod):
+            self.client.force_login(who)
+            self.assertEqual(self.client.get(reverse("panel_fee_report")).status_code, 403)
+            self.assertEqual(self.client.get(reverse("panel_dues")).status_code, 403)
+        self.assertIn(roles.CASHIER, [k for k, _ in roles.assignable_roles(self.adm)])
+        self.client.force_login(self.adm)
+        self.client.post(reverse("panel_user_new"), {"username": "newc", "email": "n@x.com", "role": roles.CASHIER, "password1": "Pw12345!xyz", "password2": "Pw12345!xyz", "is_active": "on"})
+        if User.objects.filter(username="newc").exists():
+            self.assertEqual(roles.role(User.objects.get(username="newc")), roles.CASHIER)
+
+    def test_report_figures_and_csv(self):
+        self.client.force_login(self.adm)
+        r = self.client.get(reverse("panel_fee_report"), {"month": f"{self.today:%Y-%m}"})
+        tot = r.context["tot"]
+        # this month: s1 owes 1000 and paid nothing; s2 owes 500 and paid 500
+        self.assertEqual((tot["expected"], tot["collected"], tot["outstanding"], tot["rate"]), (1500, 500, 1000, 33))
+        self.assertEqual(r.context["per"]["SSC 29"]["students"], 2)
+        self.assertEqual(dict((x["method"], x["amount"]) for x in r.context["by_method"]).get("bKash"), 500)
+        self.assertEqual(len(r.context["trend"]), 12)
+        csv = self.client.get(reverse("panel_fee_report"), {"month": f"{self.today:%Y-%m}", "csv": 1})
+        self.assertIn("text/csv", csv["Content-Type"]); self.assertIn("SSC 29", csv.content.decode())
+
+    def test_dues_list_and_whatsapp_reminder(self):
+        self.client.force_login(self.adm)
+        r = self.client.get(reverse("panel_dues"))
+        rows = r.context["rows"]
+        self.assertEqual([x["u"].username for x in rows], ["s1"])             # s2 has paid in full
+        s1 = rows[0]
+        self.assertEqual(s1["owed"], 600 + 1000 + 1000)                       # 3 months: first part-paid, then two unpaid
+        self.assertEqual(len(s1["months"]), 3)
+        self.assertTrue(s1["wa"].startswith("https://wa.me/8801712345678?text="))
+        only = self.client.get(reverse("panel_dues"), {"overdue": 1}).context["rows"][0]
+        self.assertEqual(only["owed"], 600 + 1000)                            # this month excluded
+
+    def test_phone_numbers_become_whatsapp_numbers(self):
+        from exams.finance import whatsapp_number
+        self.assertEqual(whatsapp_number("01712-345678"), "8801712345678")
+        self.assertEqual(whatsapp_number("+880 1712 345678"), "8801712345678")
+        self.assertEqual(whatsapp_number("", "1712345678"), "8801712345678")
+        self.assertEqual(whatsapp_number("12345"), "")
+
+
+class Expansion(PanelBase):
+    """Manager role, batch fee history, leaving, audit log, real PDF receipts, daily report, expenses, imports, guardians."""
+    def setUp(self):
+        super().setUp()
+        from datetime import date
+        from exams.models import BatchFee, FeeAccount, FeePayment, Profile
+        self.today = date.today().replace(day=1)
+        self.manager = person("mg1", roles.MANAGER)
+        Profile.objects.filter(user=self.student).update(level="ssc", batch_year=2029, guardian_phone="01712345678", phone="01811111111")
+        self.start = date(self.today.year - (self.today.month < 3), (self.today.month - 3) % 12 + 1, 1)     # two months ago
+        self.bf = BatchFee.objects.create(level="ssc", batch_year=2029, monthly_fee=1000)
+        FeeAccount.objects.create(user=self.student, monthly_fee=1000, start_month=self.start, follow_batch=True)
+        self.pay = FeePayment.objects.create(user=self.student, month=self.start, amount=1000, recorded_by=self.adm)
+
+    def test_manager_can_edit_payments_and_pricing_but_not_users_or_questions(self):
+        self.client.force_login(self.manager)
+        for name in ("panel_collect", "panel_fee_log", "panel_expenses", "panel_pl", "panel_audit", "panel_students", "panel_assessments", "panel_daily"):
+            self.assertEqual(self.client.get(reverse(name)).status_code, 200, name)
+        self.assertEqual(self.client.get(reverse("panel_payment_edit", args=[self.pay.pk])).status_code, 200)
+        self.assertEqual(self.client.get(reverse("panel_pricing"), {"tab": "batches"}).status_code, 200)
+        for name in ("panel_users", "panel_questions", "panel_payments"):
+            self.assertEqual(self.client.get(reverse(name)).status_code, 403, name)
+        self.assertEqual(self.client.get(reverse("panel_pricing")).status_code, 302)       # Premium price is the Admin's
+
+    def test_cashier_cannot_reach_manager_pages(self):
+        self.client.force_login(person("c9", roles.CASHIER))
+        for name in ("panel_expenses", "panel_pl", "panel_audit", "panel_merit"):
+            self.assertEqual(self.client.get(reverse(name)).status_code, 403, name)
+        self.assertEqual(self.client.get(reverse("panel_daily")).status_code, 200)
+
+    def test_teacher_can_enter_marks(self):
+        self.client.force_login(self.teacher)
+        self.assertEqual(self.client.get(reverse("panel_assessments")).status_code, 200)
+        r = self.client.post(reverse("panel_assessment_new"), {"name": "Quiz", "total": 20, "date": "2026-12-01"})
+        self.assertEqual(r.status_code, 302)
+        self.assertEqual(self.client.get(reverse("panel_fees")).status_code, 403)
+
+    def test_batch_fee_history_changes_what_a_student_owes(self):
+        from exams.models import BatchFeeMonth
+        from exams import fees
+        BatchFeeMonth.objects.create(batch=self.bf, month=fees.next_month(self.start), regular=1500, charged=1500)   # raised from next month on
+        self.client.force_login(self.adm)
+        rows = self.client.get(reverse("panel_dues")).context["rows"]
+        self.assertEqual(rows[0]["owed"], 1500 + 1500)               # start month paid at 1000; the next two months at 1500
+        fresh = User.objects.get(pk=self.student.pk)
+        led = fees.ledger(fresh.fee_account, fresh)
+        self.assertEqual([r["fee"] for r in led][::-1], [1000, 1500, 1500])
+
+    def test_flat_fee_ignores_batch_history(self):
+        from exams.models import BatchFeeMonth
+        from exams import fees
+        self.student.fee_account.follow_batch = False; self.student.fee_account.save()
+        BatchFeeMonth.objects.create(batch=self.bf, month=fees.next_month(self.start), regular=1500, charged=1500)
+        self.assertEqual(self.client.force_login(self.adm) or self.client.get(reverse("panel_dues")).context["rows"][0]["owed"], 2000)
+
+    def test_leaving_stops_charges_and_drops_out_of_dues(self):
+        self.client.force_login(self.manager)
+        self.client.post(reverse("panel_student_status", args=[self.student.pk]), {"do": "leave", "left_on": f"{self.start:%Y-%m}-15", "reason": "moved"})
+        self.student.profile.refresh_from_db()
+        self.assertEqual(self.student.profile.left_on.month, self.start.month)
+        self.assertEqual(self.client.get(reverse("panel_dues")).context["rows"], [])
+        self.assertEqual(len(self.client.get(reverse("panel_dues"), {"left": 1}).context["rows"]), 0)     # the start month was paid in full, nothing after is charged
+        self.client.post(reverse("panel_student_status", args=[self.student.pk]), {"do": "rejoin"})
+        self.assertEqual(len(self.client.get(reverse("panel_dues")).context["rows"]), 1)
+
+    def test_edit_and_transfer_are_audited(self):
+        from exams.models import AuditLog
+        self.client.force_login(self.manager)
+        d = {"first_name": "Rafi", "last_name": "", "email": "", "phone": "01811111111", "level": "ssc", "batch_year": 2028, "division": "", "institution": "",
+             "gender": "", "address": "", "guardian_name": "", "guardian_phone": "01712345678", "admitted_on": ""}
+        r = self.client.post(reverse("panel_student_edit", args=[self.student.pk]), d)
+        self.assertEqual(r.status_code, 302)
+        self.assertTrue(AuditLog.objects.filter(action="transferred", detail__contains="SSC 29 → SSC 28").exists())
+        self.assertTrue(AuditLog.objects.filter(action="edited", by_name="mg1").exists())
+        self.assertContains(self.client.get(reverse("panel_audit")), "Transferred")
+
+    def test_payments_marks_and_fee_plans_reach_the_audit_log(self):
+        from exams.models import AuditLog
+        self.client.force_login(self.adm)
+        self.client.post(reverse("panel_collect_student", args=[self.student.pk]), {"do": "collect", "month": f"{self.today:%Y-%m}", "amount": 300, "method": "cash"})
+        self.client.post(reverse("panel_student", args=[self.student.pk]), {"do": "plan", "kind": "monthly", "monthly_fee": 800, "start_month": f"{self.start:%Y-%m}"})
+        self.assertTrue(AuditLog.objects.filter(area="payment", action="recorded").exists())
+        self.assertTrue(AuditLog.objects.filter(area="fee", action="fee plan saved").exists())
+
+    def test_receipt_pdf_has_selectable_text(self):
+        self.client.force_login(self.adm)
+        r = self.client.get(reverse("panel_receipt", args=[self.pay.pk]), {"pdf": 1})
+        self.assertEqual(r["Content-Type"], "application/pdf")
+        self.assertTrue(r.content.startswith(b"%PDF"))
+        self.assertGreater(len(r.content), 2000)
+        self.assertContains(self.client.get(reverse("panel_receipt", args=[self.pay.pk])), "?pdf=1")
+
+    def test_daily_report_totals_per_staff_and_method(self):
+        from exams.models import FeePayment
+        FeePayment.objects.create(user=self.student, month=self.start, amount=200, method="bkash", recorded_by=self.manager)
+        self.client.force_login(self.adm)
+        r = self.client.get(reverse("panel_daily"))
+        self.assertEqual(r.context["total"], 1200)
+        self.assertEqual({s["name"]: s["total"] for s in r.context["staff"]}, {"a1": 1000, "mg1": 200})
+        self.assertEqual(r.context["by_method"], {"Cash": 1000, "bKash": 200})
+
+    def test_expenses_and_profit_loss(self):
+        from exams.models import AuditLog, Expense
+        self.client.force_login(self.manager)
+        r = self.client.post(reverse("panel_expense_new"), {"date": f"{self.today:%Y-%m}-02", "category": "rent", "amount": 400, "method": "cash", "payee": "Landlord", "note": ""})
+        self.assertEqual(r.status_code, 302)
+        e = Expense.objects.get()
+        # the 1000 payment was made today (paid_on defaults to today), the expense is this month's
+        pl = self.client.get(reverse("panel_pl"), {"month": f"{self.today:%Y-%m}"}).context["cur"]
+        self.assertEqual((pl["fees"], pl["expenses"], pl["profit"]), (1000, 400, 600))
+        self.assertIn("text/csv", self.client.get(reverse("panel_pl"), {"csv": 1})["Content-Type"])
+        self.client.post(reverse("panel_expense_edit", args=[e.pk]), {"do": "delete"})
+        self.assertFalse(Expense.objects.exists())
+        self.assertEqual(list(AuditLog.objects.filter(area="expense").order_by("pk").values_list("action", flat=True)), ["added", "deleted"])
+
+    def test_report_card_and_merit_ranking(self):
+        from exams.models import Assessment, Mark
+        other = person("s9"); other.profile.level, other.profile.batch_year = "ssc", 2029; other.profile.save()
+        a = Assessment.objects.create(name="Test 1", subject="Physics", total=100, level="ssc", batch_year=2029)
+        Mark.objects.create(assessment=a, user=self.student, score=80); Mark.objects.create(assessment=a, user=other, score=90)
+        self.client.force_login(self.adm)
+        card = self.client.get(reverse("panel_report_card", args=[self.student.pk]))
+        self.assertContains(card, "2 of 2"); self.assertEqual(card.context["card"]["subjects"][0]["class"], 85.0)
+        merit = self.client.get(reverse("panel_merit"), {"assessment": a.pk}).context["ranked"]
+        self.assertEqual([(r["user"].username, r["rank"]) for r in merit], [("s9", 1), ("s1", 2)])
+        overall = self.client.get(reverse("panel_merit"), {"batch": "ssc-2029"}).context["overall"]
+        self.assertEqual(overall[0]["rank"], 1)
+
+    def test_import_students_checks_every_row_first(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        self.client.force_login(self.manager)
+        head = "name,phone,class,batch_year,admitted_on\n"
+        bad = self.client.post(reverse("panel_import_students"), {"file": SimpleUploadedFile("s.csv", (head + "Ok One,01911111111,ssc,2029,2026-12-01\nBad,,ssc,2029,2026-12-01\n").encode())})
+        self.assertContains(bad, "Nothing was added"); self.assertFalse(User.objects.filter(username="01911111111").exists())
+        good = self.client.post(reverse("panel_import_students"), {"file": SimpleUploadedFile("s.csv", (head + "Ok One,01911111111,ssc,2029,2026-12-01\nTwo,01922222222,ssc,2029,2026-12-01\n").encode())})
+        self.assertContains(good, "2 students added"); self.assertTrue(User.objects.filter(username="01922222222").exists())
+        dup = self.client.post(reverse("panel_import_students"), {"file": SimpleUploadedFile("s.csv", (head + "Again,01911111111,ssc,2029,2026-12-01\n").encode())})
+        self.assertContains(dup, "Nothing was added")
+
+    def test_import_marks(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from exams.models import Assessment, Mark
+        a = Assessment.objects.create(name="T", total=50, level="ssc", batch_year=2029)
+        self.client.force_login(self.teacher)
+        r = self.client.post(reverse("panel_import_marks", args=[a.pk]), {"file": SimpleUploadedFile("m.csv", f"student,score\n{self.student.pk},60\n".encode())})
+        self.assertContains(r, "Nothing was saved"); self.assertFalse(Mark.objects.exists())
+        self.client.post(reverse("panel_import_marks", args=[a.pk]), {"file": SimpleUploadedFile("m.csv", f"student,score\n{self.student.username},45\n".encode())})
+        self.assertEqual(float(Mark.objects.get().score), 45.0)
+
+    def test_duplicate_phone_is_warned_on_admission(self):
+        self.client.force_login(self.manager)
+        d = {"first_name": "Twin", "phone": "01712345678", "level": "ssc", "batch_year": 2029, "admitted_on": "2026-12-20"}
+        r = self.client.post(reverse("panel_admit"), d)
+        self.assertContains(r, "already exists"); self.assertFalse(User.objects.filter(first_name="Twin").exists())
+        self.client.post(reverse("panel_admit"), {**d, "allow_duplicate": "on"})
+        self.assertTrue(User.objects.filter(first_name="Twin").exists())
+
+    def test_search_finds_a_student_by_guardian_phone(self):
+        self.client.force_login(self.adm)
+        self.assertContains(self.client.get(reverse("panel_collect"), {"who": "01712345678", "partial": 1}), "s1")
+
+    def test_guardian_accounts(self):
+        from exams.models import GuardianLink
+        self.client.force_login(self.student)
+        r = self.client.post(reverse("exam_parents"), {"name": "Dad", "username": "dad1", "relation": "Father", "password": "Str0ng-pass!x", "password2": "Str0ng-pass!x"})
+        self.assertEqual(r.status_code, 302)
+        link = GuardianLink.objects.get(); self.assertEqual(link.guardian.username, "dad1")
+        for who in (self.student,):                                   # students cannot delete: no such action exists for them
+            self.assertEqual(self.client.post(reverse("panel_student_guardian", args=[self.student.pk]), {"do": "delete", "id": link.pk}).status_code, 403)
+        self.assertTrue(GuardianLink.objects.exists())
+        # the guardian sees marks and results, never fees; and is not listed as a student
+        self.client.force_login(link.guardian)
+        page = self.client.get(reverse("exam_guardian"))
+        self.assertEqual(page.status_code, 200); self.assertNotContains(page, "৳"); self.assertNotContains(page, "1000")
+        self.assertRedirects(self.client.get(reverse("exam_dashboard")), reverse("exam_guardian"), fetch_redirect_response=False)
+        self.assertEqual(self.client.get(reverse("panel_home")).status_code, 403)
+        self.assertEqual(self.client.get(reverse("exam_parents")).status_code, 404)
+        from panel.views import plain_students
+        self.assertNotIn(link.guardian, plain_students())
+        # a manager adds, only an Admin deletes
+        self.client.force_login(self.manager)
+        self.client.post(reverse("panel_student_guardian", args=[self.student.pk]), {"name": "Mom", "username": "mom1"})
+        self.assertEqual(GuardianLink.objects.count(), 2)
+        self.assertEqual(self.client.post(reverse("panel_student_guardian", args=[self.student.pk]), {"do": "delete", "id": link.pk}).status_code, 403)
+        self.client.force_login(self.adm)
+        self.client.post(reverse("panel_student_guardian", args=[self.student.pk]), {"do": "delete", "id": link.pk})
+        self.assertEqual(GuardianLink.objects.count(), 1)
+
+    def test_a_student_gets_at_most_two_guardians(self):
+        from exams.models import GuardianLink
+        self.client.force_login(self.student)
+        for i in range(3):
+            self.client.post(reverse("exam_parents"), {"name": "G", "username": f"g{i}", "password": "Str0ng-pass!x", "password2": "Str0ng-pass!x"})
+        self.assertEqual(GuardianLink.objects.count(), 2)
+
+    def test_prints_open(self):
+        self.client.force_login(self.manager)
+        for name in ("panel_admission_form", "panel_id_card", "panel_report_card"):
+            self.assertEqual(self.client.get(reverse(name, args=[self.student.pk])).status_code, 200, name)

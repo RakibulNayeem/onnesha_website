@@ -2,14 +2,16 @@
 
   Student    - any signed-up account; no admin access
   Teacher    - writes questions (own only, always saved as drafts)
+  Manager    - runs the centre's money and students: fees (incl. edit/delete), pricing, expenses, admissions, marks, audit log
+  Cashier    - collects fees, prints receipts, sees dues and the fee report; no questions, pricing or users
   Moderator  - reviews and approves everyone's questions
   Admin      - runs content, exams and non-admin users
   Superuser  - owner; also creates Admins
 """
 from django.contrib.auth.models import Group, Permission
 
-TEACHER, MODERATOR, ADMIN = "Teacher", "Moderator", "Admin"
-LABELS = {"superuser": "সুপার অ্যাডমিন", ADMIN: "অ্যাডমিন", MODERATOR: "মডারেটর", TEACHER: "শিক্ষক", None: "শিক্ষার্থী"}
+TEACHER, MODERATOR, ADMIN, CASHIER, MANAGER = "Teacher", "Moderator", "Admin", "Cashier", "Manager"
+LABELS = {"superuser": "সুপার অ্যাডমিন", ADMIN: "অ্যাডমিন", MODERATOR: "মডারেটর", TEACHER: "শিক্ষক", CASHIER: "ক্যাশিয়ার", MANAGER: "ম্যানেজার", None: "শিক্ষার্থী"}
 
 
 def role(user):
@@ -17,7 +19,7 @@ def role(user):
     if user.is_superuser:
         return "superuser"
     names = set(user.groups.values_list("name", flat=True))
-    for r in (ADMIN, MODERATOR, TEACHER):
+    for r in (ADMIN, MANAGER, MODERATOR, TEACHER, CASHIER):
         if r in names:
             return r
     return None
@@ -33,8 +35,8 @@ def can_approve(user):
 
 
 # ---- the admin panel (/panel/) ---------------------------------------------------------------
-RANK = {None: 0, TEACHER: 1, MODERATOR: 2, ADMIN: 3, "superuser": 4}
-ROLE_CHOICES = [(None, "Student"), (TEACHER, "Teacher"), (MODERATOR, "Moderator"), (ADMIN, "Admin"), ("superuser", "Superuser")]
+RANK = {None: 0, CASHIER: 1, TEACHER: 1, MODERATOR: 2, MANAGER: 2, ADMIN: 3, "superuser": 4}
+ROLE_CHOICES = [(None, "Student"), (CASHIER, "Cashier"), (TEACHER, "Teacher"), (MODERATOR, "Moderator"), (MANAGER, "Manager"), (ADMIN, "Admin"), ("superuser", "Superuser")]
 
 
 def rank(user):
@@ -47,7 +49,32 @@ def can_use_panel(user):
 
 
 def can_write_questions(user):
-    return can_use_panel(user)
+    """Question tools: every panel role except Cashier."""
+    return can_use_panel(user) and role(user) not in (CASHIER, MANAGER)
+
+
+def _is(user, *names):
+    return can_use_panel(user) and (role(user) in names or rank(user) >= RANK[ADMIN])
+
+
+def can_collect_fees(user):
+    """The fee desk, receipts, dues, the daily and monthly reports: Cashiers, Managers and Admins."""
+    return _is(user, CASHIER, MANAGER)
+
+
+def can_manage_money(user):
+    """Edit or delete payments, pricing and batch fees, expenses, profit and loss, the audit log: Managers and Admins."""
+    return _is(user, MANAGER)
+
+
+def can_manage_students(user):
+    """Admit, edit, transfer and discontinue students, and add or see their guardians' sign-ins: Managers and Admins."""
+    return _is(user, MANAGER)
+
+
+def can_enter_marks(user):
+    """Marks and report cards: Teachers, Managers and Admins."""
+    return _is(user, MANAGER, TEACHER, MODERATOR)
 
 
 def can_manage_content(user):
@@ -74,7 +101,7 @@ def can_manage_user(actor, target):
 
 def apply_role(user, new_role):
     """Make `user` hold exactly one role: groups + staff flag + superuser flag."""
-    for g in Group.objects.filter(name__in=(TEACHER, MODERATOR, ADMIN)):
+    for g in Group.objects.filter(name__in=(TEACHER, MODERATOR, ADMIN, CASHIER, MANAGER)):
         user.groups.remove(g)
     if new_role == "superuser":
         user.is_superuser = user.is_staff = True
@@ -96,5 +123,5 @@ def sync_roles():
     moderator = teacher + perms("delete_question", "approve_question", "change_chapter", "add_chapter")
     admin = list(Permission.objects.filter(content_type__app_label="exams")) + perms(
         "view_user", "add_user", "change_user", "view_group", app="auth")
-    for name, p in ((TEACHER, teacher), (MODERATOR, moderator), (ADMIN, admin)):
+    for name, p in ((TEACHER, teacher), (MODERATOR, moderator), (ADMIN, admin), (CASHIER, []), (MANAGER, [])):
         Group.objects.get_or_create(name=name)[0].permissions.set(p)

@@ -1,0 +1,7 @@
+{% extends "panel/print_base.html" %}{% block title %}ID card {{ name }}{% endblock %}{% block back %}{{ back }}{% endblock %}
+{% block css %}.sheet{max-width:none;border:0;background:transparent;padding:0;margin:1rem auto;width:330px}.card{width:330px;border:2px solid #0b5563;border-radius:14px;background:#fff;overflow:hidden;font-size:.9rem}.card .top{background:#0b5563;color:#fff;padding:.6rem .9rem;display:flex;gap:.6rem;align-items:center}.card .top img{width:38px;height:38px;background:#fff;border-radius:8px;padding:2px}.card .top b{font-size:1.1rem}.card .top small{display:block;opacity:.85;font-size:.7rem}.card .body{padding:.9rem}.card h3{margin:0 0 .2rem;font-size:1.15rem}.card dl{grid-template-columns:90px 1fr;gap:.2rem .6rem;font-size:.85rem}.card .foot{background:#e6f2f4;padding:.4rem .9rem;font-size:.72rem;color:#46565e}
+@media print{.card{break-inside:avoid}}{% endblock %}
+{% block masthead %}{% endblock %}
+{% block content %}<div class="card"><div class="top">{% load static %}<img src="{% static 'img/logo-new/mark-c-512.png' %}" alt=""><div><b>অন্বেষা Onnesha</b><small>{{ org.tagline }}</small></div></div>
+<div class="body"><h3>{{ name }}</h3><dl><dt>Student ID</dt><dd>{{ u.pk }}</dd><dt>Class</dt><dd>{{ batch|default:"—" }}</dd><dt>Phone</dt><dd>{{ p.phone|default:"—" }}</dd><dt>Guardian</dt><dd>{{ p.guardian_name|default:"—" }} {{ p.guardian_phone }}</dd></dl></div>
+<div class="foot">{{ org.address }} · {{ org.phones.0 }}</div></div>{% endblock %}

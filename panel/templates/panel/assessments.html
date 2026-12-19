@@ -1,10 +1,10 @@
 {% extends "panel/base.html" %}{% block title %}Marks{% endblock %}
 {% block body %}
-<header class="phead"><div><h1>Marks</h1><p class="muted">Create a test, type each student's marks, then publish so students see them on their profile.</p></div><a class="btn pri" href="{% url 'panel_assessment_new' %}">New test</a></header>
+<header class="phead"><div><h1>Marks</h1><p class="muted">Create a test, type each student's marks, then publish so students see them on their profile.</p></div><div class="pbtns"><a class="btn" href="{% url 'panel_merit' %}"><i class="bi bi-trophy"></i> Merit list</a><a class="btn pri" href="{% url 'panel_assessment_new' %}">New test</a></div></header>
 <div class="pcard flush"><table class="ptable"><thead><tr><th>Test</th><th>Date</th><th>Batch</th><th>Total</th><th>Entered</th><th>Status</th><th></th></tr></thead><tbody>
 {% for a in rows %}<tr><td><a href="{% url 'panel_marks' a.pk %}"><b>{{ a.name }}</b></a><small>{{ a.subject }}</small></td><td>{{ a.date|date:"j M Y" }}</td>
   <td>{{ a.get_level_display|default:"All" }}{% if a.batch_year %} · {{ a.batch_year }}{% endif %}</td><td>{{ a.total }}</td><td>{{ a.entered }}</td>
   <td><span class="pst {% if a.published %}approved{% else %}draft{% endif %}">{% if a.published %}Published{% else %}Draft{% endif %}</span></td>
-  <td class="r"><a class="btn sm" href="{% url 'panel_marks' a.pk %}">Enter marks</a> <a class="btn sm flat" href="{% url 'panel_assessment_edit' a.pk %}">Edit</a></td></tr>
+  <td class="r"><a class="btn sm" href="{% url 'panel_marks' a.pk %}">Enter marks</a> <a class="btn sm flat" href="{% url 'panel_assessment_edit' a.pk %}">Edit</a> <a class="btn sm flat" href="{% url 'panel_merit' %}?assessment={{ a.pk }}">Ranking</a></td></tr>
 {% empty %}<tr><td colspan="7" class="pempty muted">No tests yet.</td></tr>{% endfor %}</tbody></table></div>
 {% endblock %}

@@ -1,0 +1,9 @@
+{% extends "panel/base.html" %}{% block title %}Expenses{% endblock %}
+{% block body %}
+<header class="phead"><div><h1>Expenses · {{ month|date:"F Y" }}</h1><p class="muted">Rent, teacher salaries and other spending. They feed the profit and loss page.</p></div><a class="btn pri" href="{% url 'panel_expense_new' %}"><i class="bi bi-plus-lg"></i> Add expense</a></header>
+<form method="get" class="pfilters"><input type="month" name="month" value="{{ month|date:'Y-m' }}"><select name="category"><option value="">All categories</option>{% for k, l in cats %}<option value="{{ k }}" {% if k == cat %}selected{% endif %}>{{ l }}</option>{% endfor %}</select><button class="btn">Filter</button></form>
+<div class="pstats"><div class="pstat warn"><span>Spent this month</span><b>৳{{ total }}</b><small><a href="{% url 'panel_pl' %}?month={{ month|date:'Y-m' }}">profit and loss →</a></small></div>{% for l, v in by_cat %}<div class="pstat"><span>{{ l }}</span><b>৳{{ v }}</b></div>{% endfor %}</div>
+<div class="pcard flush"><table class="ptable"><thead><tr><th>Date</th><th>Category</th><th>Paid to</th><th>Amount</th><th>Method</th><th></th></tr></thead><tbody>
+{% for e in rows %}<tr><td>{{ e.date|date:"j M Y" }}</td><td>{{ e.get_category_display }}{% if e.note %}<small>{{ e.note }}</small>{% endif %}</td><td>{{ e.payee|default:"—" }}</td><td>৳{{ e.amount }}</td><td>{{ e.get_method_display }}</td><td class="r"><a class="btn sm flat" href="{% url 'panel_expense_edit' e.pk %}">Edit</a></td></tr>
+{% empty %}<tr><td colspan="6" class="pempty muted">No expenses this month.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

@@ -3,7 +3,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
 
 from exams import roles
-from exams.models import Assessment, BatchFee, Profile, Chapter, FeeAccount, FeePayment, PremiumPlan, Question, Source, Subject, Track
+from exams.models import Assessment, BatchFee, Expense, Profile, Chapter, FeeAccount, FeePayment, PremiumPlan, Question, Source, Subject, Track
 
 User = get_user_model()
 PARTS = range(1, 5)          # a creative question has up to four parts (ক খ গ ঘ)
@@ -149,8 +149,9 @@ class FeeAccountForm(forms.ModelForm):
 
     class Meta:
         model = FeeAccount
-        fields = ["kind", "monthly_fee", "one_time_fee", "start_month", "note"]
-        labels = {"kind": "Fee type"}
+        fields = ["kind", "monthly_fee", "one_time_fee", "start_month", "follow_batch", "note"]
+        labels = {"kind": "Fee type", "follow_batch": "Follow the batch fee (month by month)"}
+        help_texts = {"follow_batch": "Tick to charge each month what the batch fee was in that month. Untick for a flat personal fee such as a waiver."}
 
     def __init__(self, *a, **kw):
         super().__init__(*a, **kw)
@@ -243,6 +244,23 @@ class BatchMonthForm(forms.Form):
         return d
 
 
+def digits(p):
+    d = "".join(ch for ch in (p or "") if ch.isdigit())
+    return d[-10:] if len(d) >= 10 else d          # 01712345678, +8801712345678 and 1712345678 all match
+
+
+def phone_clashes(phones, exclude_pk=None):
+    """['Rahim (ID 4)', ...]: students whose own or guardian's phone matches any of `phones`."""
+    want = {digits(p) for p in phones if digits(p)}
+    if not want:
+        return []
+    out = []
+    for p in Profile.objects.exclude(user_id=exclude_pk).exclude(phone="", guardian_phone="").select_related("user"):
+        if {digits(p.phone), digits(p.guardian_phone)} & want:
+            out.append(f"{p.user.get_full_name() or p.user.username} (ID {p.user_id})")
+    return out[:5]
+
+
 class AdmitStudentForm(forms.Form):
     """Admit a student to an offline batch: an account to sign in with, a profile, and their monthly fee."""
     first_name = forms.CharField(label="Name", max_length=150)
@@ -268,9 +286,13 @@ class AdmitStudentForm(forms.Form):
     username = forms.CharField(label="Username", max_length=150, required=False,
                                help_text="Leave empty to use the phone number.")
     email = forms.EmailField(label="Email", required=False)
+    allow_duplicate = forms.BooleanField(label="Admit anyway: this phone number is already on file (e.g. a sibling)", required=False)
 
     def clean(self):
         d = super().clean()
+        clash = phone_clashes([d.get("phone"), d.get("guardian_phone")])
+        if clash and not d.get("allow_duplicate"):
+            self.add_error("allow_duplicate", "A student with this phone number already exists: " + "; ".join(clash) + ". Tick the box to admit anyway.")
         if d.get("one_time"):
             if not d.get("admission_fee"):               # blank: use the batch's own admission fee, if it has one
                 bf = BatchFee.objects.filter(level=d.get("level"), batch_year=d.get("batch_year"), admission_on=True).first()
@@ -297,3 +319,44 @@ class AdmitStudentForm(forms.Form):
         if mail and User.objects.filter(email__iexact=mail).exists():
             raise forms.ValidationError("Another account already uses this email.")
         return mail
+
+
+class StudentEditForm(forms.Form):
+    """A student's details as staff keep them. Changing class or batch year moves the student to another batch."""
+    first_name = forms.CharField(label="Name", max_length=150)
+    last_name = forms.CharField(label="Surname", max_length=150, required=False)
+    email = forms.EmailField(label="Email", required=False)
+    phone = forms.CharField(label="Student's phone", max_length=20, required=False)
+    level = forms.ChoiceField(label="Class", required=False, choices=[("", "—")] + Profile.LEVELS)
+    batch_year = forms.IntegerField(label="Batch year (exam year)", required=False, min_value=2020, max_value=2050)
+    division = forms.ChoiceField(label="Group", required=False, choices=[("", "—")] + Profile.DIVISIONS)
+    institution = forms.CharField(label="School / college", max_length=120, required=False)
+    gender = forms.ChoiceField(label="Gender", required=False, choices=[("", "—"), ("m", "Boy"), ("f", "Girl"), ("o", "Other")])
+    birth_date = forms.DateField(label="Date of birth", required=False, widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"))
+    address = forms.CharField(label="Address", max_length=200, required=False)
+    guardian_name = forms.CharField(label="Guardian's name", max_length=120, required=False)
+    guardian_phone = forms.CharField(label="Guardian's phone", max_length=20, required=False)
+    admitted_on = forms.DateField(label="Admission date", required=False, widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"))
+
+    def __init__(self, *a, user=None, **kw):
+        self.student = user
+        super().__init__(*a, **kw)
+
+    def clean_email(self):
+        mail = (self.cleaned_data.get("email") or "").strip()
+        if mail and User.objects.filter(email__iexact=mail).exclude(pk=self.student.pk).exists():
+            raise forms.ValidationError("Another account already uses this email.")
+        return mail
+
+    def clean(self):
+        d = super().clean()
+        if bool(d.get("level")) != bool(d.get("batch_year")) and not self.errors:
+            self.add_error("batch_year" if d.get("level") else "level", "Set the class and the batch year together, or leave both empty.")
+        return d
+
+
+class ExpenseForm(forms.ModelForm):
+    class Meta:
+        model = Expense
+        fields = ["date", "category", "amount", "payee", "method", "note"]
+        widgets = {"date": forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"})}

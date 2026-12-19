@@ -1,7 +1,18 @@
 {% extends "panel/base.html" %}{% block title %}Dashboard{% endblock %}
 {% block body %}
-<header class="phead"><div><h1>Dashboard</h1><p class="muted">{% if nav.can_approve %}Everything in the question bank.{% else %}Your questions.{% endif %}</p></div>
-  <a class="btn pri" href="{% url 'panel_question_new' %}"><i class="bi bi-plus-lg"></i> New question</a></header>
+<header class="phead"><div><h1>Dashboard</h1><p class="muted">{% if not questions %}Fees and admissions at a glance.{% elif nav.can_approve %}Everything in the question bank.{% else %}Your questions.{% endif %}</p></div>
+  {% if questions %}<a class="btn pri" href="{% url 'panel_question_new' %}"><i class="bi bi-plus-lg"></i> New question</a>{% else %}<a class="btn pri" href="{% url 'panel_collect' %}"><i class="bi bi-wallet2"></i> Collect fees</a>{% endif %}</header>
+{% if fin %}<h2 class="psec">Fees · {{ fin.month|date:"F Y" }}</h2>
+<div class="pstats">
+  <div class="pstat ok"><span>Collected this month</span><b>৳{{ fin.tot.collected }}</b><small>of ৳{{ fin.tot.expected }} expected · {{ fin.tot.rate }}%</small></div>
+  <div class="pstat warn"><span>Still to collect</span><b>৳{{ fin.tot.outstanding }}</b><small><a href="{% url 'panel_fee_report' %}">open the report →</a></small></div>
+  <div class="pstat"><span>Today's collection</span><b>৳{{ fin.today }}</b><small>{{ fin.today_n }} payment{{ fin.today_n|pluralize }}</small></div>
+  <div class="pstat warn"><span>Overdue students</span><b>{{ fin.overdue_n }}</b><small>৳{{ fin.overdue_sum }} from past months · <a href="{% url 'panel_dues' %}?overdue=1">chase them →</a></small></div>
+  <div class="pstat"><span>New admissions</span><b>{{ fin.admitted }}</b><small>this month</small></div>
+</div>
+{% if fin.batches %}<section class="pcard"><h2>Batch sizes</h2><p class="pchips">{% for b, n in fin.batches %}<span class="pchip">{{ b }} <b>{{ n }}</b></span>{% endfor %}</p></section>{% endif %}
+{% endif %}
+{% if questions %}{% if fin %}<h2 class="psec">Questions</h2>{% endif %}
 <div class="pstats">
   <div class="pstat"><span>{% if nav.can_approve %}Total questions{% else %}My questions{% endif %}</span><b>{{ stats.total }}</b><small>{{ new_week }} added this week</small></div>
   <div class="pstat ok"><span>Published</span><b>{{ stats.published }}</b><small>visible to students</small></div>
@@ -18,5 +29,5 @@
   <section class="pcard"><h2>Questions by subject</h2>
     {% for s, pct in subjects %}<div class="pbar"><div class="l"><span>{{ s.name }} <small>{{ s.track.name }}</small></span><b>{{ s.n }}</b></div><div class="t"><i style="width:{{ pct }}%"></i></div></div>
     {% empty %}<p class="muted pempty">No questions yet.</p>{% endfor %}</section>
-</div>
+</div>{% endif %}
 {% endblock %}

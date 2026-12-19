@@ -1,0 +1,12 @@
+{% extends "panel/base.html" %}{% block title %}Import students{% endblock %}
+{% block body %}
+<header class="phead"><div><div class="crumbs"><a href="{% url 'panel_students' %}">Students</a></div><h1>Import students</h1>
+  <p class="muted">Upload a CSV or Excel (.xlsx) file, one student per row, up to 500. Every row is checked first; if any row is wrong, nobody is added and you see which rows to fix.</p></div>
+  <a class="btn" href="?template=1"><i class="bi bi-download"></i> Download template</a></header>
+{% if errors %}<div class="pcard"><h2>Nothing was added. Fix these rows and upload again.</h2><table class="ptable"><thead><tr><th>Row</th><th>Name</th><th>Problem</th></tr></thead><tbody>{% for r, n, e in errors %}<tr><td>{{ r }}</td><td>{{ n }}</td><td>{{ e }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+<form method="post" enctype="multipart/form-data" class="pcard narrow">{% csrf_token %}
+  <div class="pfield"><label>File</label><input type="file" name="file" accept=".csv,.xlsx" required></div>
+  <label class="pcheck"><input type="checkbox" name="allow_duplicate"> Allow phone numbers that are already on file</label>
+  <p class="muted"><small>Columns: {{ columns|join:", " }}. Needed: name, phone, class (c6, c7, c8, ssc, dakhil, hsc or alim), batch_year. Admission date defaults to today. Leave monthly_fee empty to use the batch fee. Each student gets a temporary password, shown once after the import.</small></p>
+  <div class="pbtns"><button class="btn pri">Check and import</button></div></form>
+{% endblock %}

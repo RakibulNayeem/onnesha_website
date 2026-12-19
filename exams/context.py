@@ -39,4 +39,5 @@ def hud(request):
         if n:
             notes.append({"text": f"{num(n)}{tr('টি প্রশ্ন রিভিউয়ের অপেক্ষায়')}", "icon": "clipboard-check",
                           "url": reverse("panel_questions") + "?status=draft"})
-    return {"hud": {"points": points, "streak": streak(daily_points(user)), "notes": notes}}
+    from .guardians import is_guardian
+    return {"hud": {"is_guardian": is_guardian(user), "points": points, "streak": streak(daily_points(user)), "notes": notes}}

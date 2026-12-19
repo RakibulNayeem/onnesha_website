@@ -1,0 +1,11 @@
+{% extends "panel/print_base.html" %}{% block title %}Admission form {{ name }}{% endblock %}{% block back %}{{ back }}{% endblock %}
+{% block headright %}<div class="r"><b>ADMISSION FORM</b><small>Student ID {{ u.pk }}</small></div>{% endblock %}
+{% block content %}
+<h2>Student</h2><dl><dt>Name</dt><dd>{{ name }}</dd><dt>Username</dt><dd>{{ u.username }}</dd><dt>Class / batch</dt><dd>{{ batch|default:"—" }}{% if p.division %} · {{ p.get_division_display }}{% endif %}</dd>
+<dt>Phone</dt><dd>{{ p.phone|default:"—" }}</dd><dt>School / college</dt><dd>{{ p.institution|default:"—" }}</dd><dt>Gender</dt><dd>{{ p.get_gender_display|default:"—" }}</dd>
+<dt>Date of birth</dt><dd>{% if p.birth_date %}{{ p.birth_date|date:"j F Y" }}{% else %}—{% endif %}</dd><dt>Address</dt><dd>{{ p.address|default:"—" }}</dd><dt>Admission date</dt><dd>{% if p.admitted_on %}{{ p.admitted_on|date:"j F Y" }}{% else %}—{% endif %}</dd></dl>
+<h2>Guardian</h2><dl><dt>Name</dt><dd>{{ p.guardian_name|default:"—" }}</dd><dt>Phone</dt><dd>{{ p.guardian_phone|default:"—" }}</dd></dl>
+<h2>Fee</h2><dl>{% if account.kind == 'onetime' %}<dt>Admission fee (one time)</dt><dd>৳{{ account.one_time_fee }}</dd>{% elif account %}<dt>Monthly fee</dt><dd>৳{{ account.monthly_fee }}{% if account.follow_batch %} <span class="mut">(batch fee)</span>{% endif %}</dd><dt>First month charged</dt><dd>{{ account.start_month|date:"F Y" }}</dd>{% else %}<dt>Fee</dt><dd>Not set</dd>{% endif %}</dl>
+<p class="mut">I confirm that the details above are correct and I agree to pay the fees on time.</p>
+<div class="sig"><span>Guardian's signature</span><span>Principal / office</span></div>
+{% endblock %}

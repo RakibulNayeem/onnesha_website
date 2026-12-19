@@ -1,0 +1,15 @@
+{% extends "panel/base.html" %}{% block title %}Edit {{ name }}{% endblock %}
+{% block body %}
+<header class="phead"><div><div class="crumbs"><a href="{% url 'panel_students' %}">Students</a> · <a href="{% url 'panel_student' s.pk %}">{{ name }}</a></div><h1>Edit student</h1>
+  <p class="muted">Change details, or move the student to another batch by changing the class and batch year. A student whose fee follows the batch is charged the new batch's fee from then on. Every change is written to the audit log.</p></div></header>
+<form method="post" class="pcard narrow" autocomplete="off">{% csrf_token %}{% if form.non_field_errors %}<div class="perr">{{ form.non_field_errors }}</div>{% endif %}
+  <div class="prow2">{% include "panel/_field.html" with f=form.first_name %}{% include "panel/_field.html" with f=form.last_name %}</div>
+  <div class="prow2">{% include "panel/_field.html" with f=form.phone %}{% include "panel/_field.html" with f=form.email %}</div>
+  <div class="prow2">{% include "panel/_field.html" with f=form.level %}{% include "panel/_field.html" with f=form.batch_year %}</div>
+  <div class="prow2">{% include "panel/_field.html" with f=form.division %}{% include "panel/_field.html" with f=form.institution %}</div>
+  <div class="prow2">{% include "panel/_field.html" with f=form.gender %}{% include "panel/_field.html" with f=form.birth_date %}</div>
+  {% include "panel/_field.html" with f=form.address %}
+  <div class="prow2">{% include "panel/_field.html" with f=form.guardian_name %}{% include "panel/_field.html" with f=form.guardian_phone %}</div>
+  {% include "panel/_field.html" with f=form.admitted_on %}
+  <div class="pbtns"><button class="btn pri">Save</button><a class="btn flat" href="{% url 'panel_student' s.pk %}">Cancel</a></div></form>
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends "panel/print_base.html" %}{% block title %}Report card {{ name }}{% endblock %}{% block back %}{{ back }}{% endblock %}
+{% block headright %}<div class="r"><b>REPORT CARD</b><small>{{ today|date:"j F Y" }}</small></div>{% endblock %}
+{% block content %}
+<dl><dt>Student</dt><dd>{{ name }}</dd><dt>Student ID</dt><dd>{{ u.pk }}</dd><dt>Class</dt><dd>{{ batch|default:"—" }}</dd>{% if card.average is not None %}<dt>Overall average</dt><dd>{{ card.average }}%</dd>{% endif %}</dl>
+<h2>Results</h2><table><thead><tr><th>Test</th><th>Date</th><th class="r">Marks</th><th class="r">%</th><th class="r">Class avg</th><th class="r">Position</th><th>Result</th></tr></thead><tbody>
+{% for r in card.rows %}<tr><td>{{ r.assessment.name }}{% if r.assessment.subject %}<br><span class="mut">{{ r.assessment.subject }}</span>{% endif %}{% if not r.assessment.published %}<br><span class="mut">(not published)</span>{% endif %}</td><td>{{ r.assessment.date|date:"j M Y" }}</td>
+  <td class="r">{% if r.absent %}Absent{% elif r.score is not None %}{{ r.score|floatformat:"-2" }} / {{ r.assessment.total }}{% else %}—{% endif %}</td><td class="r">{% if r.pct is not None %}{{ r.pct }}%{% endif %}</td>
+  <td class="r">{% if r.class_avg is not None %}{{ r.class_avg }}%{% endif %}</td><td class="r">{% if r.rank %}{{ r.rank }} of {{ r.of }}{% endif %}</td><td>{% if r.passed is True %}Pass{% elif r.passed is False %}Fail{% endif %}</td></tr>
+{% empty %}<tr><td colspan="7" class="mut">No marks recorded yet.</td></tr>{% endfor %}</tbody></table>
+{% if card.subjects %}<h2>Subject averages</h2><table><thead><tr><th>Subject</th><th class="r">Tests</th><th class="r">Student</th><th class="r">Class</th><th></th></tr></thead><tbody>
+{% for s in card.subjects %}<tr><td>{{ s.name }}</td><td class="r">{{ s.n }}</td><td class="r"><b>{{ s.mine }}%</b></td><td class="r">{{ s.class }}%</td><td><div class="bar2"><i style="width:{{ s.mine }}%"></i></div></td></tr>{% endfor %}</tbody></table>{% endif %}
+<div class="sig"><span>Class teacher</span><span>Principal</span></div>
+{% endblock %}

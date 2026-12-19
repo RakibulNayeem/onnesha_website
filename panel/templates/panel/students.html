@@ -1,6 +1,6 @@
 {% extends "panel/base.html" %}{% block title %}Students{% endblock %}
 {% block body %}
-<header class="phead"><div><h1>Students</h1><p class="muted">Everyone who signed up as a student, with their plan. Give or end Premium for anyone here. {{ n_premium }} Premium right now.</p></div><a class="btn pri" href="{% url 'panel_admit' %}"><i class="bi bi-person-plus"></i> Admit student</a></header>
+<header class="phead"><div><h1>Students</h1><p class="muted">Everyone who signed up as a student, with their plan. Give or end Premium for anyone here. {{ n_premium }} Premium right now.</p></div><div class="pbtns"><a class="btn" href="{% url 'panel_import_students' %}"><i class="bi bi-upload"></i> Import</a><a class="btn pri" href="{% url 'panel_admit' %}"><i class="bi bi-person-plus"></i> Admit student</a></div></header>
 <form method="get" class="pfilters"><input type="search" name="q" value="{{ q }}" placeholder="Search name, username, ID, email or phone…">
   <select name="batch" onchange="this.form.submit()"><option value="">All classes</option>{% for v, l in batches %}<option value="{{ v }}" {% if v == batch %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
   <select name="plan" onchange="this.form.submit()"><option value="">Any plan</option><option value="premium" {% if plan_f == 'premium' %}selected{% endif %}>Premium</option><option value="free" {% if plan_f == 'free' %}selected{% endif %}>Free</option></select>

@@ -228,6 +228,9 @@ class Profile(models.Model):
     guardian_name = models.CharField(max_length=120, blank=True)
     guardian_phone = models.CharField(max_length=20, blank=True)
     admitted_on = models.DateField(null=True, blank=True)
+    # Set when the student stops coming. They stop being charged after that month and drop out of the dues.
+    left_on = models.DateField("left the batch on", null=True, blank=True)
+    left_reason = models.CharField(max_length=200, blank=True)
 
     @property
     def uses_division(self):
@@ -335,6 +338,9 @@ class FeeAccount(models.Model):
     MONTHLY, ONE_TIME = "monthly", "onetime"
     kind = models.CharField(max_length=8, default=MONTHLY, choices=[(MONTHLY, "Monthly fee"), (ONE_TIME, "One-time admission fee")])
     one_time_fee = models.PositiveIntegerField("admission fee (৳)", default=0)
+    # True: the fee for each month comes from the batch's month-by-month fee history (monthly_fee is the fallback for
+    # months before the history starts). False: a flat personal fee, e.g. a waiver.
+    follow_batch = models.BooleanField(default=False)
 
     def __str__(self):
         return f"{self.user}: ৳{self.monthly_fee}/month"
@@ -465,3 +471,55 @@ class FeeLog(models.Model):
 
     def __str__(self):
         return f"{self.by_name} {self.action} R{self.payment_id:05d}"
+
+
+# ---- the wider audit log, guardians and expenses ---------------------------------------------------
+class AuditLog(models.Model):
+    """Who did what, kept even if the person or the thing they changed is later deleted (names are stored as text)."""
+    at = models.DateTimeField(auto_now_add=True, db_index=True)
+    by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+")
+    by_name = models.CharField(max_length=150)
+    area = models.CharField(max_length=20, db_index=True)           # student, fee, payment, marks, guardian, expense, pricing
+    action = models.CharField(max_length=40)
+    target = models.CharField(max_length=200, blank=True)
+    target_id = models.PositiveIntegerField(null=True, blank=True)
+    detail = models.CharField(max_length=800, blank=True)
+
+    class Meta:
+        ordering = ["-at", "-pk"]
+
+    def __str__(self):
+        return f"{self.by_name} {self.action} {self.target}"
+
+
+class GuardianLink(models.Model):
+    """A parent's own sign-in for one student. Students and staff can add one; only an Admin can remove it.
+    A guardian sees the student's profile, marks and test results, never fees or payments."""
+    student = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="guardians")
+    guardian = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="guardian_of")
+    relation = models.CharField(max_length=30, blank=True)
+    added_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+")
+    created = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.guardian} guards {self.student}"
+
+
+class Expense(models.Model):
+    """Money the centre spends: rent, teacher salaries and so on. Staff-only, for profit and loss."""
+    CATEGORIES = [("rent", "Rent"), ("salary", "Salaries"), ("utilities", "Utilities"), ("supplies", "Supplies & printing"),
+                  ("marketing", "Marketing"), ("maintenance", "Maintenance"), ("other", "Other")]
+    date = models.DateField(default=timezone.localdate)
+    category = models.CharField(max_length=12, choices=CATEGORIES, default="other")
+    amount = models.PositiveIntegerField(validators=[MinValueValidator(1)])
+    payee = models.CharField("paid to", max_length=120, blank=True, help_text="E.g. the teacher or landlord.")
+    method = models.CharField(max_length=10, choices=FeePayment.METHODS, default="cash")
+    note = models.CharField(max_length=200, blank=True)
+    recorded_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+")
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-date", "-pk"]
+
+    def __str__(self):
+        return f"{self.get_category_display()} ৳{self.amount} {self.date}"

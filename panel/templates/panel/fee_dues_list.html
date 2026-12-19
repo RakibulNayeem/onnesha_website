@@ -1,0 +1,15 @@
+{% extends "panel/base.html" %}{% block title %}Dues & reminders{% endblock %}
+{% block body %}
+<header class="phead"><div><h1>Dues &amp; reminders</h1><p class="muted">Everyone who owes, biggest debt first. The WhatsApp button opens a message to the guardian that is already written; you press send.</p></div></header>
+<form method="get" class="pfilters"><select name="batch"><option value="">All classes</option>{% for v, l in batches %}<option value="{{ v }}" {% if v == batch %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  <label class="pcheck"><input type="checkbox" name="overdue" value="1" {% if overdue_only %}checked{% endif %}> Only months that have ended</label>
+  <label class="pcheck"><input type="checkbox" name="left" value="1" {% if include_left %}checked{% endif %}> Include students who left</label>
+  <input type="search" name="q" value="{{ q }}" placeholder="Name, username, ID or phone…"><button class="btn">Filter</button></form>
+<div class="pstats"><div class="pstat warn"><span>Total owed</span><b>৳{{ total }}</b><small>{{ rows|length }} student{{ rows|length|pluralize }}</small></div></div>
+<div class="pcard flush"><table class="ptable"><thead><tr><th>Student</th><th>Class</th><th>Owes</th><th>For</th><th>Phone</th><th></th></tr></thead><tbody>
+{% for r in rows %}<tr><td><a href="{% url 'panel_collect_student' r.u.pk %}"><b>{{ r.name }}</b></a>{% if r.left_batch %} <span class="pst off">left</span>{% endif %}<small>ID {{ r.u.pk }} · {{ r.u.username }}</small></td><td>{{ r.batch|default:"—" }}</td>
+  <td><b>৳{{ r.owed }}</b></td><td>{% if r.admission %}Admission fee{% else %}{{ r.months|length }} month{{ r.months|length|pluralize }}<small>{{ r.month_names }}</small>{% endif %}</td>
+  <td>{% if r.phone %}<a href="tel:{{ r.phone }}">{{ r.phone }}</a><small>{% if r.to_guardian %}guardian{% else %}student (no guardian phone){% endif %}</small>{% else %}<span class="muted">none</span>{% endif %}</td>
+  <td class="r">{% if r.wa %}<a class="btn sm" href="{{ r.wa }}" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i> Remind</a>{% endif %} <a class="btn sm flat" href="{% url 'panel_collect_student' r.u.pk %}">Collect</a></td></tr>
+{% empty %}<tr><td colspan="6" class="pempty muted"><i class="bi bi-check2-circle"></i> Nobody owes anything.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

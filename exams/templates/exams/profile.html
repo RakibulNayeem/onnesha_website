@@ -45,6 +45,7 @@
     {% endif %}
     <div class="paper" style="margin-top:1rem"><h3 style="margin-bottom:.8rem">{% t "অ্যাকাউন্ট" %}</h3>
       <div class="plinks">
+        {% if not role_key and not hud.is_guardian %}<a href="{% url 'exam_parents' %}"><i class="bi bi-person-heart"></i> {% t "অভিভাবকের অ্যাকাউন্ট" %}</a>{% endif %}
         {% if user.has_usable_password %}<a href="{% url 'account_change_password' %}"><i class="bi bi-key"></i> {% t "পাসওয়ার্ড বদলাও" %}</a>
         {% else %}<a href="{% url 'account_set_password' %}"><i class="bi bi-key"></i> {% t "পাসওয়ার্ড সেট করো" %}</a>{% endif %}
       </div>

@@ -1,0 +1,16 @@
+{% extends "exams/base.html" %}{% load bn %}
+{% block title %}{% t "অভিভাবকের অ্যাকাউন্ট" %}{% endblock %}
+{% block body %}
+<div class="pagehead"><div class="wrap"><a class="back" href="{% url 'exam_profile' %}"><i class="bi bi-arrow-left"></i></a><h1 style="margin:0">{% t "অভিভাবকের অ্যাকাউন্ট" %}</h1></div></div>
+<section class="sec"><div class="wrap" style="max-width:640px">
+  <div class="paper"><p class="muted">{% t "তোমার বাবা-মা এই অ্যাকাউন্টে ঢুকে তোমার প্রোফাইল, নম্বর ও পরীক্ষার ফল দেখতে পারবেন। ফি বা পেমেন্টের তথ্য তাঁরা দেখবেন না। সর্বোচ্চ ২টি অ্যাকাউন্ট যোগ করা যায়। যোগ করার পর মুছতে চাইলে অ্যাডমিনের সঙ্গে যোগাযোগ করতে হবে।" %}</p>
+    {% for l in links %}<p><i class="bi bi-person-heart"></i> <b>{{ l.guardian.username }}</b>{% if l.guardian.first_name %} · {{ l.guardian.first_name }}{% endif %}{% if l.relation %} ({{ l.relation }}){% endif %}</p>{% endfor %}</div>
+  {% if can_add %}<form method="post" class="paper form" style="margin-top:1rem" autocomplete="off">{% csrf_token %}<h3>{% t "অভিভাবক যোগ করো" %}</h3>
+    <label class="t">{% t "নাম" %}</label><input type="text" name="name" required>
+    <label class="t">{% t "সম্পর্ক" %}</label><input type="text" name="relation" placeholder="{% t 'বাবা / মা' %}">
+    <label class="t">{% t "ইউজারনেম (মোবাইল নম্বর হলে ভালো)" %}</label><input type="text" name="username" required>
+    <label class="t">{% t "পাসওয়ার্ড" %}</label><input type="password" name="password" required autocomplete="new-password">
+    <label class="t">{% t "আবার পাসওয়ার্ড" %}</label><input type="password" name="password2" required autocomplete="new-password">
+    <div style="margin-top:1rem"><button class="btn pri">{% t "যোগ করো" %}</button></div></form>{% endif %}
+</div></section>
+{% endblock %}

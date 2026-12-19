@@ -1,0 +1,7 @@
+{% extends "panel/base.html" %}{% block title %}Imported{% endblock %}
+{% block body %}
+<header class="phead"><div><h1>{{ made|length }} student{{ made|length|pluralize }} added</h1><p class="muted">The temporary passwords below are shown <b>only on this page</b>. Print or copy them now; if one is lost, set a new password in Users &amp; roles.</p></div>
+  <button class="btn noprint" onclick="window.print()"><i class="bi bi-printer"></i> Print</button></header>
+<div class="pcard flush"><table class="ptable"><thead><tr><th>Student</th><th>Class</th><th>Username</th><th>Temporary password</th><th>Fee</th></tr></thead><tbody>
+{% for u, name, batch, pw, fee in made %}<tr><td><a href="{% url 'panel_student' u.pk %}">{{ name }}</a><small>ID {{ u.pk }}</small></td><td>{{ batch|default:"—" }}</td><td><code>{{ u.username }}</code></td><td><code>{{ pw }}</code></td><td>{% if fee %}৳{{ fee }}{% else %}not set{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

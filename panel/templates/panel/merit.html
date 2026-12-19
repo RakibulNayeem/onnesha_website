@@ -1,0 +1,16 @@
+{% extends "panel/base.html" %}{% block title %}Merit list{% endblock %}
+{% block body %}
+<header class="phead"><div><div class="crumbs"><a href="{% url 'panel_assessments' %}">Marks</a></div><h1>Merit list</h1><p class="muted">Class ranking for one test, or for a whole batch by average percentage. Equal scores share a rank.</p></div>
+  <button class="btn noprint" onclick="window.print()"><i class="bi bi-printer"></i> Print</button></header>
+<form method="get" class="pfilters noprint"><select name="assessment" onchange="this.form.submit()"><option value="">One test…</option>{% for x in assessments %}<option value="{{ x.pk }}" {% if a and a.pk == x.pk %}selected{% endif %}>{{ x.name }} · {{ x.date|date:"j M Y" }}</option>{% endfor %}</select>
+  <select name="batch" onchange="this.form.submit()"><option value="">Whole batch…</option>{% for v, l in batches %}<option value="{{ v }}" {% if v == batch %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></form>
+{% if a %}<div class="pcard flush"><h2 class="pad">{{ a.name }}{% if a.subject %} · {{ a.subject }}{% endif %} <small class="muted">{{ a.date|date:"j M Y" }} · total {{ a.total }}{% if avg is not None %} · class average {{ avg }}%{% endif %}</small></h2>
+<table class="ptable"><thead><tr><th>Rank</th><th>Student</th><th>Class</th><th>Marks</th><th>%</th><th>Result</th></tr></thead><tbody>
+{% for r in ranked %}<tr><td><b>{% if r.rank %}{{ r.rank }}{% else %}—{% endif %}</b></td><td>{{ r.user.get_full_name|default:r.user.username }}<small>ID {{ r.user.pk }}</small></td><td>{{ r.user.profile.get_level_display }}</td>
+  <td>{% if r.absent %}Absent{% else %}{{ r.score|floatformat:"-2" }} / {{ a.total }}{% endif %}</td><td>{% if r.pct is not None %}{{ r.pct|floatformat:0 }}%{% endif %}</td><td>{% if r.passed is True %}Pass{% elif r.passed is False %}Fail{% endif %}</td></tr>
+{% empty %}<tr><td colspan="6" class="pempty muted">No marks entered yet.</td></tr>{% endfor %}</tbody></table></div>
+{% elif overall is not None %}<div class="pcard flush"><h2 class="pad">{{ batch_name }} · overall</h2><table class="ptable"><thead><tr><th>Rank</th><th>Student</th><th>Tests sat</th><th>Average</th></tr></thead><tbody>
+{% for r in overall %}<tr><td><b>{{ r.rank }}</b></td><td><a href="{% url 'panel_report_card' r.user.pk %}">{{ r.user.get_full_name|default:r.user.username }}</a><small>ID {{ r.user.pk }}</small></td><td>{{ r.sat }}{% if r.absent %} <small>({{ r.absent }} absent)</small>{% endif %}</td><td>{{ r.avg }}%</td></tr>
+{% empty %}<tr><td colspan="4" class="pempty muted">No marks for this batch yet.</td></tr>{% endfor %}</tbody></table></div>
+{% else %}<p class="muted pempty">Choose a test or a batch above.</p>{% endif %}
+{% endblock %}

@@ -1,0 +1,8 @@
+{% extends "panel/base.html" %}{% block title %}Import marks{% endblock %}
+{% block body %}
+<header class="phead"><div><div class="crumbs"><a href="{% url 'panel_marks' a.pk %}">{{ a.name }}</a></div><h1>Import marks</h1>
+  <p class="muted">Upload a CSV or Excel file for {{ a.name }} (total {{ a.total }}). Columns: <b>student</b> (ID, username or phone), <b>score</b>, <b>absent</b> (yes/no), <b>remark</b>. If any row is wrong nothing is saved.</p></div>
+  <a class="btn" href="?template=1"><i class="bi bi-download"></i> Download the class list</a></header>
+{% if errors %}<div class="pcard"><h2>Nothing was saved. Fix these rows and upload again.</h2><table class="ptable"><thead><tr><th>Row</th><th>Student</th><th>Problem</th></tr></thead><tbody>{% for r, n, e in errors %}<tr><td>{{ r }}</td><td>{{ n }}</td><td>{{ e }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+<form method="post" enctype="multipart/form-data" class="pcard narrow">{% csrf_token %}<div class="pfield"><label>File</label><input type="file" name="file" accept=".csv,.xlsx" required></div><div class="pbtns"><button class="btn pri">Check and import</button></div></form>
+{% endblock %}

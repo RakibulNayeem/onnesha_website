@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views
+from . import views, views_more as more
 
 urlpatterns = [
     path("", views.dashboard, name="panel_home"),
@@ -15,8 +15,25 @@ urlpatterns = [
     path("users/", views.users, name="panel_users"),
     path("students/", views.students, name="panel_students"),
     path("students/admit/", views.admit_student, name="panel_admit"),
+    path("students/import/", more.import_students, name="panel_import_students"),
     path("students/<int:pk>/", views.student_detail, name="panel_student"),
+    path("students/<int:pk>/edit/", more.student_edit, name="panel_student_edit"),
+    path("students/<int:pk>/status/", more.student_status, name="panel_student_status"),
+    path("students/<int:pk>/guardian/", more.student_guardian, name="panel_student_guardian"),
+    path("students/<int:pk>/admission-form/", more.admission_form, name="panel_admission_form"),
+    path("students/<int:pk>/id-card/", more.id_card, name="panel_id_card"),
+    path("students/<int:pk>/report/", more.report_card, name="panel_report_card"),
+    path("fees/daily/", more.daily_report, name="panel_daily"),
+    path("expenses/", more.expenses, name="panel_expenses"),
+    path("expenses/new/", more.expense_edit, name="panel_expense_new"),
+    path("expenses/<int:pk>/", more.expense_edit, name="panel_expense_edit"),
+    path("profit-loss/", more.profit_loss, name="panel_pl"),
+    path("audit/", more.audit_log, name="panel_audit"),
+    path("merit/", more.merit_list, name="panel_merit"),
+    path("marks/<int:pk>/import/", more.import_marks, name="panel_import_marks"),
     path("fees/", views.fee_dues, name="panel_fees"),
+    path("fees/report/", views.fee_report, name="panel_fee_report"),
+    path("fees/dues/", views.fee_dues_list, name="panel_dues"),
     path("fees/collect/", views.fee_collect, name="panel_collect"),
     path("fees/collect/<int:pk>/", views.fee_collect_student, name="panel_collect_student"),
     path("fees/payment/<int:pk>/", views.fee_payment_edit, name="panel_payment_edit"),

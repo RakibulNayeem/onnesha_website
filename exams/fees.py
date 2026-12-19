@@ -61,8 +61,43 @@ def paid_by_month(user):
     return {r["month"]: r["s"] for r in rows}
 
 
-def ledger(account, user):
-    """Month-by-month rows (newest first) from the first charged month to this month."""
+class FeeBook:
+    """What each month costs a student. A student on a flat fee pays that every month; one who follows their batch
+    pays whatever the batch's fee history says for the month (the latest entry at or before it), and the flat fee
+    for months before the history begins. Load once per request and reuse."""
+
+    def __init__(self):
+        from .models import BatchFeeMonth
+        self.history = {}
+        for lv, yr, m, charged in BatchFeeMonth.objects.order_by("month").values_list("batch__level", "batch__batch_year", "month", "charged"):
+            self.history.setdefault((lv, yr), []).append((m, charged))
+
+    def fee(self, account, month):
+        if account.kind != account.MONTHLY:
+            return 0
+        if account.follow_batch:
+            p = getattr(account.user, "profile", None)
+            hit = None
+            for m, charged in self.history.get((p.level, p.batch_year) if p else None, []):
+                if m <= month:
+                    hit = charged
+                else:
+                    break
+            if hit is not None:
+                return hit
+        return account.monthly_fee
+
+
+def last_charged(user, today=None):
+    """The last month a student is charged: this month, or the month they left the batch if that came first."""
+    cur = first_of(today or timezone.localdate())
+    left = getattr(getattr(user, "profile", None), "left_on", None)
+    return min(cur, first_of(left)) if left else cur
+
+
+def ledger(account, user, book=None):
+    """Month-by-month rows (newest first) from the first charged month to this month (or the month the student left)."""
+    book = book or FeeBook()
     today = timezone.localdate()
     if account.kind == account.ONE_TIME:
         paid = admission_paid(user)
@@ -70,10 +105,9 @@ def ledger(account, user):
                  "status": one_time_status(account.one_time_fee, paid), "label": "Admission fee (one-time)"}]
     paid = paid_by_month(user)
     rows = []
-    for m in months(account.start_month, first_of(today)):
-        p = paid.get(m, 0)
-        rows.append({"month": m, "fee": account.monthly_fee, "paid": p, "left": max(account.monthly_fee - p, 0),
-                     "status": status(account.monthly_fee, p, m, today)})
+    for m in months(account.start_month, last_charged(user, today)):
+        p, fee = paid.get(m, 0), book.fee(account, m)
+        rows.append({"month": m, "fee": fee, "paid": p, "left": max(fee - p, 0), "status": status(fee, p, m, today)})
     return rows[::-1]
 
 
@@ -119,5 +153,7 @@ def changes(old, pay):
 def log_payment(pay, action, by, detail=""):
     from .models import FeeLog
     u = pay.user
+    from . import audit
+    audit.record(by, "payment", action, f"{u.get_full_name() or u.username} (ID {u.pk})", pay.pk, f"R{pay.pk:05d} ৳{pay.amount} {pay.month:%b %Y}" + (f": {detail}" if detail else ""))
     return FeeLog.objects.create(payment_id=pay.pk, user=u, student_name=u.get_full_name() or u.username, action=action, amount=pay.amount,
                                  month=pay.month, detail=detail[:500], by=by, by_name=by.get_username())

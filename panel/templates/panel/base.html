@@ -17,23 +17,34 @@
   <a class="pbrand" href="{% url 'panel_home' %}"><img src="{% static 'img/logo-new/mark-c-anim.svg' %}" alt=""><span>Onnesha<small>Staff panel</small></span></a>
   <nav>
     <a href="{% url 'panel_home' %}" class="{% if section == 'home' %}on{% endif %}"><i class="bi bi-grid-1x2"></i>Dashboard</a>
+    {% if nav.can_questions %}<div class="pgroup">Questions</div>
     <a href="{% url 'panel_questions' %}" class="{% if section == 'questions' and not request.GET.status %}on{% endif %}"><i class="bi bi-list-check"></i>Questions</a>
     <a href="{% url 'panel_questions' %}?status=draft" class="{% if section == 'questions' and request.GET.status == 'draft' %}on{% endif %}"><i class="bi bi-clipboard-check"></i>{% if nav.can_approve %}Review queue{% else %}My drafts{% endif %}{% if nav.drafts %}<em class="pbadge">{{ nav.drafts }}</em>{% endif %}</a>
-    <a href="{% url 'panel_question_new' %}"><i class="bi bi-plus-circle"></i>New question</a>
+    <a href="{% url 'panel_question_new' %}"><i class="bi bi-plus-circle"></i>New question</a>{% endif %}
     {% if nav.can_content %}<div class="pgroup">Content</div>
     <a href="{% url 'panel_content' 'tracks' %}" class="{% if section == 'tracks' %}on{% endif %}"><i class="bi bi-signpost-split"></i>Tracks</a>
     <a href="{% url 'panel_content' 'subjects' %}" class="{% if section == 'subjects' %}on{% endif %}"><i class="bi bi-book"></i>Subjects</a>
     <a href="{% url 'panel_content' 'chapters' %}" class="{% if section == 'chapters' %}on{% endif %}"><i class="bi bi-journal-bookmark"></i>Chapters</a>
     <a href="{% url 'panel_content' 'banks' %}" class="{% if section == 'banks' %}on{% endif %}"><i class="bi bi-archive"></i>Question banks</a>{% endif %}
-    {% if nav.can_users %}<div class="pgroup">People</div>
-    <a href="{% url 'panel_users' %}" class="{% if section == 'users' %}on{% endif %}"><i class="bi bi-people"></i>Users &amp; roles</a>
-    <a href="{% url 'panel_students' %}" class="{% if section == 'students' %}on{% endif %}"><i class="bi bi-mortarboard"></i>Students</a>
-    <a href="{% url 'panel_collect' %}" class="{% if section == 'collect' %}on{% endif %}"><i class="bi bi-wallet2"></i>Collect fees</a>
-    <a href="{% url 'panel_fees' %}" class="{% if section == 'fees' %}on{% endif %}"><i class="bi bi-cash-coin"></i>Class fees</a>
-    <a href="{% url 'panel_fee_log' %}" class="{% if section == 'feelog' %}on{% endif %}"><i class="bi bi-journal-text"></i>Fee log</a>
+    {% if nav.can_marks %}<div class="pgroup">Academics</div>
     <a href="{% url 'panel_assessments' %}" class="{% if section == 'marks' %}on{% endif %}"><i class="bi bi-clipboard-data"></i>Marks</a>
+    <a href="{% url 'panel_merit' %}" class="{% if section == 'merit' %}on{% endif %}"><i class="bi bi-trophy"></i>Merit list</a>{% endif %}
+    {% if nav.can_fees %}<div class="pgroup">Finance</div>
+    <a href="{% url 'panel_collect' %}" class="{% if section == 'collect' %}on{% endif %}"><i class="bi bi-wallet2"></i>Collect fees</a>
+    <a href="{% url 'panel_daily' %}" class="{% if section == 'daily' %}on{% endif %}"><i class="bi bi-calendar-check"></i>Daily collection</a>
+    <a href="{% url 'panel_dues' %}" class="{% if section == 'dues' %}on{% endif %}"><i class="bi bi-bell"></i>Dues &amp; reminders</a>
+    <a href="{% url 'panel_fee_report' %}" class="{% if section == 'report' %}on{% endif %}"><i class="bi bi-bar-chart-line"></i>Fee report</a>
+    <a href="{% url 'panel_fees' %}" class="{% if section == 'fees' %}on{% endif %}"><i class="bi bi-cash-coin"></i>Class fees</a>{% if nav.can_money %}
+    <a href="{% url 'panel_expenses' %}" class="{% if section == 'expenses' %}on{% endif %}"><i class="bi bi-receipt"></i>Expenses</a>
+    <a href="{% url 'panel_pl' %}" class="{% if section == 'pl' %}on{% endif %}"><i class="bi bi-graph-up-arrow"></i>Profit &amp; loss</a>
     <a href="{% url 'panel_pricing' %}" class="{% if section == 'pricing' %}on{% endif %}"><i class="bi bi-tag"></i>Pricing</a>
-    <a href="{% url 'panel_payments' %}" class="{% if section == 'payments' %}on{% endif %}"><i class="bi bi-gem"></i>Premium payments{% if nav.pending_payments %} <span class="pcount">{{ nav.pending_payments }}</span>{% endif %}</a>{% endif %}
+    <a href="{% url 'panel_fee_log' %}" class="{% if section == 'feelog' %}on{% endif %}"><i class="bi bi-journal-text"></i>Fee log</a>
+    <a href="{% url 'panel_audit' %}" class="{% if section == 'audit' %}on{% endif %}"><i class="bi bi-shield-check"></i>Audit log</a>{% endif %}{% if nav.can_users %}
+    <a href="{% url 'panel_payments' %}" class="{% if section == 'payments' %}on{% endif %}"><i class="bi bi-gem"></i>Premium payments{% if nav.pending_payments %} <span class="pcount">{{ nav.pending_payments }}</span>{% endif %}</a>{% endif %}{% endif %}
+    {% if nav.can_students %}<div class="pgroup">People</div>
+    <a href="{% url 'panel_students' %}" class="{% if section == 'students' %}on{% endif %}"><i class="bi bi-mortarboard"></i>Students</a>
+    <a href="{% url 'panel_admit' %}"><i class="bi bi-person-plus"></i>Admit student</a>{% if nav.can_users %}
+    <a href="{% url 'panel_users' %}" class="{% if section == 'users' %}on{% endif %}"><i class="bi bi-people"></i>Users &amp; roles</a>{% endif %}{% endif %}
   </nav>
   <div class="pfoot">
     <a href="{% url 'exam_home' %}"><i class="bi bi-box-arrow-up-right"></i>View student site</a>

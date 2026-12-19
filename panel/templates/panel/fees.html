@@ -1,6 +1,6 @@
 {% extends "panel/base.html" %}{% block title %}Class fees{% endblock %}
 {% block body %}
-<header class="phead"><div><h1>Class fees</h1><p class="muted">Every student's fee status for a month. To receive a fee, use Collect fees. Separate from Premium; only Admins see this.</p></div></header>
+<header class="phead"><div><h1>Class fees</h1><p class="muted">Every student's fee status for a month. To receive a fee, use Collect fees. Separate from Premium; only Admins and Cashiers see this.</p></div></header>
 <form method="get" class="pfilters"><input type="month" name="month" value="{{ month|date:'Y-m' }}" aria-label="Month">
   <select name="batch"><option value="">All classes</option>{% for v, l in batches %}<option value="{{ v }}" {% if v == batch %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
   <select name="status"><option value="">Any status</option>{% for k, l in labels.items %}<option value="{{ k }}" {% if k == want %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
@@ -11,7 +11,7 @@
   <div class="pstat warn"><span>Still to collect</span><b>৳{{ left }}</b></div>
 </div>
 <div class="pcard flush"><table class="ptable"><thead><tr><th>Student</th><th>Class</th><th>Fee</th><th>Paid</th><th>Left</th><th>Status</th></tr></thead><tbody>
-{% for r in rows %}<tr><td><a href="{% url 'panel_student' r.u.pk %}"><b>{{ r.name }}</b></a><small>ID {{ r.u.pk }} · {{ r.u.username }}{% if r.one_time %} · admission fee only{% endif %}</small></td><td>{{ r.batch }}</td>
+{% for r in rows %}<tr><td>{% if nav.can_users %}<a href="{% url 'panel_student' r.u.pk %}"><b>{{ r.name }}</b></a>{% else %}<a href="{% url 'panel_collect_student' r.u.pk %}"><b>{{ r.name }}</b></a>{% endif %}<small>ID {{ r.u.pk }} · {{ r.u.username }}{% if r.one_time %} · admission fee only{% endif %}</small></td><td>{{ r.batch }}</td>
   <td>{% if r.fee %}৳{{ r.fee }}{% else %}—{% endif %}</td><td>{% if r.charged %}৳{{ r.paid }}{% else %}—{% endif %}</td><td>{% if r.charged %}৳{{ r.left }}{% else %}—{% endif %}</td>
   <td><span class="pst {% if r.status == 'paid' %}approved{% elif r.status == 'overdue' %}off{% elif r.status == 'partial' %}draft{% endif %}">{% if r.status == 'nofee' %}No fee set{% elif r.status == 'notyet' %}Not started{% else %}{{ r.status|capfirst }}{% endif %}</span></td></tr>
 {% empty %}<tr><td colspan="6" class="pempty muted">No students match.</td></tr>{% endfor %}</tbody></table></div>

@@ -1,0 +1,10 @@
+{% extends "panel/base.html" %}{% block title %}Expense{% endblock %}
+{% block body %}
+<header class="phead"><div><div class="crumbs"><a href="{% url 'panel_expenses' %}">Expenses</a></div><h1>{% if obj %}Edit expense{% else %}Add expense{% endif %}</h1></div></header>
+<form method="post" class="pcard narrow" autocomplete="off">{% csrf_token %}{% if form.non_field_errors %}<div class="perr">{{ form.non_field_errors }}</div>{% endif %}
+  <div class="prow2">{% include "panel/_field.html" with f=form.date %}{% include "panel/_field.html" with f=form.category %}</div>
+  <div class="prow2">{% include "panel/_field.html" with f=form.amount %}{% include "panel/_field.html" with f=form.method %}</div>
+  {% include "panel/_field.html" with f=form.payee %}{% include "panel/_field.html" with f=form.note %}
+  <div class="pbtns"><button class="btn pri">Save</button><a class="btn flat" href="{% url 'panel_expenses' %}">Cancel</a></div></form>
+{% if obj %}<form method="post" class="pdel">{% csrf_token %}<input type="hidden" name="do" value="delete"><button class="btn danger" onclick="return confirm('Delete this expense? The deletion is recorded in the audit log.')">Delete expense</button></form>{% endif %}
+{% endblock %}

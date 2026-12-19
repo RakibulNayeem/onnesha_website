@@ -1,0 +1,22 @@
+{% load static %}<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>{% block title %}Print{% endblock %} · Onnesha</title><link rel="icon" type="image/png" href="{% static 'img/logo-new/favicon-c-64.png' %}">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef2f4;font:14px/1.5 Inter,"Noto Sans Bengali",system-ui,sans-serif;color:#14232b}
+.bar{max-width:760px;margin:1rem auto 0;padding:0 1rem;display:flex;gap:.6rem;flex-wrap:wrap}.bar a,.bar button{font:inherit;font-weight:600;padding:.5rem 1rem;border-radius:9px;border:1px solid #c9d3d8;background:#fff;color:#14232b;text-decoration:none;cursor:pointer}.bar .pri{background:#0b5563;color:#fff;border-color:#0b5563}
+.sheet{max-width:760px;margin:1rem auto;background:#fff;border:1px solid #d6dee2;border-radius:14px;padding:2rem 2.2rem}
+.hd{display:flex;gap:.8rem;align-items:center;border-bottom:2px solid #0b5563;padding-bottom:.8rem}.hd img{width:54px;height:54px;object-fit:contain}.hd h1{margin:0;font-size:1.45rem;color:#0b5563}.hd h1 span{font-weight:600;color:#5b6b73;font-size:1rem}.hd small{display:block;color:#5b6b73}.hd .r{margin-left:auto;text-align:right}
+.org{color:#46565e;font-size:.84rem;margin:.5rem 0 1rem}h2{font-size:1.05rem;margin:1.2rem 0 .5rem;color:#0b5563}
+dl{display:grid;grid-template-columns:170px 1fr;gap:.45rem 1rem;margin:.6rem 0}dt{color:#5b6b73;font-weight:600}dd{margin:0;font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:.92rem}th{text-align:left;font-size:.74rem;text-transform:uppercase;letter-spacing:.05em;color:#5b6b73;padding:.4rem .5rem;border-bottom:2px solid #d6dee2}td{padding:.45rem .5rem;border-bottom:1px solid #e3e8ec}.r{text-align:right}.mut{color:#5b6b73}
+.sig{display:flex;justify-content:space-between;margin-top:3rem;color:#5b6b73;font-size:.85rem}.sig span{border-top:1px solid #8a979d;padding-top:.3rem;min-width:170px;text-align:center}
+.bar2{height:8px;background:#e3e8ec;border-radius:4px;min-width:90px}.bar2 i{display:block;height:100%;background:#0b5563;border-radius:4px}.bar2 i.o{background:#9bb7bd}
+@media print{body{background:#fff}.bar{display:none}.sheet{border:0;margin:0;max-width:none;padding:0}}
+{% block css %}{% endblock %}
+</style></head><body>
+<div class="bar"><button class="pri" onclick="window.print()">Print</button><a href="{% block back %}javascript:history.back(){% endblock %}">← Back</a></div>
+<main class="sheet">
+  {% block masthead %}<div class="hd"><img src="{% static 'img/logo-new/mark-c-512.png' %}" alt=""><div><h1>অন্বেষা <span>Onnesha</span></h1><small>{{ org.tagline }}</small></div>{% block headright %}{% endblock %}</div>
+  <div class="org">{{ org.address }} · {% for ph in org.phones %}{{ ph }}{% if not forloop.last %} · {% endif %}{% endfor %}</div>{% endblock %}
+  {% block content %}{% endblock %}
+</main></body></html>

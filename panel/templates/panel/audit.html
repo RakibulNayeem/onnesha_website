@@ -1,0 +1,10 @@
+{% extends "panel/base.html" %}{% block title %}Audit log{% endblock %}
+{% block body %}
+<header class="phead"><div><h1>Audit log</h1><p class="muted">Who changed what and when: admissions, edits, transfers, fee plans, batch fees, payments, marks, guardians and expenses. Entries cannot be edited.</p></div></header>
+<form method="get" class="pfilters"><select name="area" onchange="this.form.submit()"><option value="">Everything</option>{% for a in areas %}<option value="{{ a }}" {% if a == area %}selected{% endif %}>{{ a|capfirst }}</option>{% endfor %}</select>
+  <input type="search" name="q" value="{{ q }}" placeholder="Person, student, action or detail…"><button class="btn">Filter</button>{% if q or area %}<a class="btn flat" href="{% url 'panel_audit' %}">Clear</a>{% endif %}</form>
+<div class="pcard flush"><table class="ptable"><thead><tr><th>When</th><th>Who</th><th>Area</th><th>What</th><th>Detail</th></tr></thead><tbody>
+{% for l in page %}<tr><td>{{ l.at|date:"j M Y, H:i" }}</td><td>{{ l.by_name }}</td><td><span class="pst">{{ l.area }}</span></td><td><b>{{ l.action|capfirst }}</b><small>{{ l.target }}</small></td><td>{{ l.detail }}</td></tr>
+{% empty %}<tr><td colspan="5" class="pempty muted">Nothing logged yet.</td></tr>{% endfor %}</tbody></table></div>
+{% if page.paginator.num_pages > 1 %}<nav class="ppager">{% if page.has_previous %}<a class="btn sm" href="?q={{ q }}&area={{ area }}&page={{ page.previous_page_number }}">← Newer</a>{% endif %}<span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>{% if page.has_next %}<a class="btn sm" href="?q={{ q }}&area={{ area }}&page={{ page.next_page_number }}">Older →</a>{% endif %}</nav>{% endif %}
+{% endblock %}

@@ -14,6 +14,7 @@
   <label class="pcheck"><input type="checkbox" name="one_time" id="one_time" {% if form.one_time.value %}checked{% endif %}> {{ form.one_time.label }}</label><small class="hint" style="margin:-.5rem 0 .8rem">{{ form.one_time.help_text }}</small>
   <div id="w-onetime" hidden>{% include "panel/_field.html" with f=form.admission_fee %}<small id="adm-hint" class="hint" style="margin-top:-.5rem"></small></div>{{ batch_admission|json_script:"batch-adm" }}
   <div id="w-monthly">{% include "panel/_field.html" with f=form.monthly_fee %}</div>
+  {% if form.allow_duplicate.errors %}<div class="perr">{% for e in form.allow_duplicate.errors %}{{ e }}{% endfor %}</div><label class="pcheck"><input type="checkbox" name="allow_duplicate"> {{ form.allow_duplicate.label }}</label>{% endif %}
   <h2 style="margin-top:1.2rem">Guardian</h2>
   <div class="prow2">{% include "panel/_field.html" with f=form.guardian_name %}{% include "panel/_field.html" with f=form.guardian_phone %}</div>
   <h2 style="margin-top:1.2rem">Sign-in</h2>

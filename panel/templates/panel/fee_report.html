@@ -1,0 +1,25 @@
+{% extends "panel/base.html" %}{% block title %}Fee report{% endblock %}
+{% block body %}
+<header class="phead"><div><h1>Fee report · {{ month|date:"F Y" }}</h1><p class="muted">What the month should bring in, what came in, and who is behind. Counts monthly fees for this month and admission fees for students admitted in it.</p></div>
+  <div class="pbtns noprint"><a class="btn" href="?month={{ month|date:'Y-m' }}&csv=1"><i class="bi bi-filetype-csv"></i> CSV</a><button type="button" class="btn" onclick="window.print()"><i class="bi bi-printer"></i> Print</button></div></header>
+<form method="get" class="pfilters noprint"><input type="month" name="month" value="{{ month|date:'Y-m' }}" aria-label="Month"><button class="btn">Show</button></form>
+<div class="pstats">
+  <div class="pstat"><span>Expected</span><b>৳{{ tot.expected }}</b><small>{{ tot.students }} student{{ tot.students|pluralize }} charged</small></div>
+  <div class="pstat ok"><span>Collected</span><b>৳{{ tot.collected }}</b><small>for this month's fees</small></div>
+  <div class="pstat warn"><span>Outstanding</span><b>৳{{ tot.outstanding }}</b><small><a class="noprint" href="{% url 'panel_dues' %}">see who owes →</a></small></div>
+  <div class="pstat"><span>Collection rate</span><b>{{ tot.rate }}%</b><div class="t"><i style="width:{{ tot.rate }}%"></i></div></div>
+</div>
+<div class="pgrid">
+  <section class="pcard flush"><h2 class="pad">By class</h2><table class="ptable"><thead><tr><th>Class</th><th>Students</th><th>Expected</th><th>Collected</th><th>Outstanding</th><th>Rate</th></tr></thead><tbody>
+    {% for name, r in per.items %}<tr><td><b>{{ name }}</b></td><td>{{ r.students }}</td><td>৳{{ r.expected }}</td><td>৳{{ r.collected }}</td><td>৳{{ r.outstanding }}</td><td>{{ r.rate }}%</td></tr>
+    {% empty %}<tr><td colspan="6" class="pempty muted">No fees are charged for this month.</td></tr>{% endfor %}</tbody></table></section>
+  <section class="pcard flush"><h2 class="pad">Cash received in {{ month|date:"F" }}</h2><table class="ptable"><thead><tr><th>Method</th><th class="r">Amount</th></tr></thead><tbody>
+    {% for r in by_method %}<tr><td>{{ r.method }}</td><td class="r">৳{{ r.amount }}</td></tr>{% empty %}<tr><td colspan="2" class="pempty muted">Nothing received.</td></tr>{% endfor %}
+    <tr><td><b>Total</b></td><td class="r"><b>৳{{ received }}</b></td></tr></tbody></table>
+    <p class="muted pad"><small>By the date the money was received, for any month's fee, so it can differ from "Collected".</small></p></section>
+</div>
+<section class="pcard"><h2>Last 12 months</h2>
+  <div class="ptrend">{% for r in trend %}<div class="tcol{% if r.month == month %} on{% endif %}" title="{{ r.month|date:'M Y' }}: ৳{{ r.collected }} of ৳{{ r.expected }} ({{ r.rate }}%)">
+    <div class="bars"><i class="e" style="height:{{ r.h_exp }}%"></i><i class="g" style="height:{{ r.h_got }}%"></i></div><b>{{ r.rate }}%</b><small>{{ r.month|date:"M y" }}</small></div>{% endfor %}</div>
+  <p class="muted"><small>Pale bar: expected. Dark bar: collected. Percentage: collection rate.</small></p></section>
+{% endblock %}

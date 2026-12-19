@@ -21,6 +21,8 @@ urlpatterns = [
     path("u/<str:username>/", views.public_profile, name="exam_public_profile"),
     path("profile/username/", views.username_check, name="exam_username_check"),
     path("me/", views.dashboard, name="exam_dashboard"),
+    path("parents/", views.parents, name="exam_parents"),
+    path("guardian/", views.guardian_home, name="exam_guardian"),
     path("leaderboard/", views.leaderboard, name="exam_leaderboard"),
     path("cq/", views.cq_practice, name="exam_cq"),
 ]

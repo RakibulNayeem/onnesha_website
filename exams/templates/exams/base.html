@@ -27,6 +27,7 @@
   {% if user.is_authenticated %}
   <div class="am-user"><span class="avatar sm">{{ user.get_username|slice:":1"|upper }}</span><div><b>{% firstof user.get_full_name user.username %}</b><small>{{ user.email }}</small></div></div>
   <a href="{% url 'exam_profile' %}" role="menuitem" class="am-item"><i class="bi bi-person"></i><span>{% t "প্রোফাইল" %}</span></a>
+  {% if hud.is_guardian %}<a href="{% url 'exam_guardian' %}" role="menuitem" class="am-item"><i class="bi bi-person-heart"></i><span>{% t "সন্তানের অগ্রগতি" %}</span></a>{% endif %}
   <a href="{% url 'exam_friends' %}" role="menuitem" class="am-item"><i class="bi bi-people"></i><span>{% t "বন্ধু" %}</span></a>
   <div class="am-sep"></div>
   {% endif %}

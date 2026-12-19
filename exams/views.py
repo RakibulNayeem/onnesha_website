@@ -15,10 +15,10 @@ from django.utils import timezone
 
 from . import roles
 from .i18n import tr
-from . import activity, friends as fr, marks, plans
+from . import activity, friends as fr, guardians, marks, plans
 from .forms import ExamForm, PaymentForm, ProfileForm
 User = get_user_model()
-from .models import Chapter, Exam, ExamQuestion, Friendship, PaymentProof, Profile, Question, Source, Subject, Subscription, Track
+from .models import Chapter, GuardianLink, Exam, ExamQuestion, Friendship, PaymentProof, Profile, Question, Source, Subject, Subscription, Track
 
 MCQ_OK = Q(questions__status=Question.APPROVED, questions__qtype=Question.MCQ, questions__reserved=False)
 
@@ -443,6 +443,8 @@ def _pct(rows):
 def dashboard(request):
     """Progress page: banner and stats, this week, month calendar, subject report, badges, recent exams."""
     me = request.user
+    if guardians.is_guardian(me):
+        return redirect("exam_guardian")
     graded = ExamQuestion.objects.filter(exam__user=me, exam__submitted_at__isnull=False,
                                          question__qtype=Question.MCQ)   # written items are not marked
     stats = dict(total=Count("id"), right=Count("id", filter=Q(is_correct=True)))
@@ -620,3 +622,44 @@ def set_language(request, code):
     if code in ("bn", "en"):
         response.set_cookie("lang", code, max_age=60 * 60 * 24 * 365, samesite="Lax")
     return response
+
+
+# ---- parents: a guardian's own sign-in for a student ----------------------------------------------
+@login_required(login_url="account_login")
+def parents(request):
+    """A student adds a parent's sign-in (up to two). They cannot remove one: only an Admin can."""
+    from django.contrib.auth.password_validation import validate_password
+    from django.core.exceptions import ValidationError
+    me = request.user
+    if guardians.is_guardian(me) or me.is_staff:
+        raise Http404
+    if request.method == "POST":
+        pw = request.POST.get("password", "")
+        if pw != request.POST.get("password2", ""):
+            messages.error(request, tr("দুটি পাসওয়ার্ড মেলেনি।"))
+        else:
+            try:
+                g = guardians.create(me, request.POST.get("name", ""), request.POST.get("username", ""), pw, request.POST.get("relation", ""), me)
+            except ValidationError as e:
+                messages.error(request, " ".join(e.messages))
+            else:
+                from . import audit
+                audit.record(me, "guardian", "added by student", f"{g.username} (guardian of {me.username})", me.pk)
+                messages.success(request, tr("অভিভাবকের অ্যাকাউন্ট তৈরি হয়েছে।") + f" {g.username}")
+                return redirect("exam_parents")
+    return render(request, "exams/parents.html", {"links": me.guardians.select_related("guardian"), "can_add": me.guardians.count() < guardians.MAX_GUARDIANS})
+
+
+@login_required(login_url="account_login")
+def guardian_home(request):
+    """What a parent sees about their child: profile, published marks and test results. Never fees or payments."""
+    link = GuardianLink.objects.filter(guardian=request.user).select_related("student", "student__profile").first()
+    if not link:
+        raise Http404
+    s = link.student
+    done = s.exams.filter(submitted_at__isnull=False)
+    totals = ExamQuestion.objects.filter(exam__in=done, question__qtype=Question.MCQ).aggregate(n=Count("id"), right=Count("id", filter=Q(is_correct=True)))
+    return render(request, "exams/guardian.html", {
+        "s": s, "p": s.profile, "marks": marks.report(s), "n_exams": done.count(),
+        "accuracy": round(100 * totals["right"] / totals["n"]) if totals["n"] else 0, "recent": done.order_by("-submitted_at")[:10],
+        "streak": activity.summary(s)["streak"]})

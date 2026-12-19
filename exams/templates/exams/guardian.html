@@ -1,0 +1,19 @@
+{% extends "exams/base.html" %}{% load bn %}
+{% block title %}{% t "সন্তানের অগ্রগতি" %}{% endblock %}
+{% block body %}
+<div class="pagehead"><div class="wrap" style="display:flex;gap:1rem;align-items:center;flex-wrap:wrap"><span class="avatar">{{ s.get_username|slice:":1"|upper }}</span>
+  <div><h1 style="margin:0">{% firstof s.get_full_name s.username %}</h1><span class="muted">{% t "অভিভাবক দৃশ্য" %} · {{ p.get_level_display }}{% if p.batch_year %} · {{ p.batch_year|bn }}{% endif %}</span></div></div></div>
+<section class="sec"><div class="wrap grid c2" style="align-items:start">
+  <div class="paper"><h3 style="margin-bottom:.6rem">{% t "প্রোফাইল" %}</h3>
+    <p style="margin:.2rem 0"><span class="muted">{% t "ফোন" %}:</span> {{ p.phone|default:"—" }}</p><p style="margin:.2rem 0"><span class="muted">{% t "স্কুল / কলেজ" %}:</span> {{ p.institution|default:"—" }}</p>
+    <p style="margin:.2rem 0"><span class="muted">{% t "ঠিকানা" %}:</span> {{ p.address|default:"—" }}</p><p style="margin:.2rem 0"><span class="muted">{% t "জন্মতারিখ" %}:</span> {% if p.birth_date %}{{ p.birth_date|date:"j M Y" }}{% else %}—{% endif %}</p>
+    <p style="margin:.2rem 0"><span class="muted">{% t "ভর্তি" %}:</span> {% if p.admitted_on %}{{ p.admitted_on|date:"j M Y" }}{% else %}—{% endif %}{% if p.left_on %} · {% t "ব্যাচ ছেড়েছে" %} {{ p.left_on|date:"j M Y" }}{% endif %}</p>
+    <div class="tiles" style="margin-top:1rem"><div class="tile"><b>{{ n_exams|bn }}</b><span>{% t "পরীক্ষা দিয়েছে" %}</span></div><div class="tile ok"><b>{{ accuracy|bn }}%</b><span>{% t "গড় সঠিকতা" %}</span></div></div></div>
+  <div>
+    {% if marks.rows %}<div class="paper" style="margin-bottom:1rem"><h3 style="margin-bottom:.6rem">{% t "নম্বর" %}{% if marks.average is not None %} <span class="tag hl">{% t "গড়" %} {{ marks.average|bn }}%</span>{% endif %}</h3>
+      <table class="tbl">{% for r in marks.rows %}<tr><td>{{ r.assessment.name }}<br><small class="muted">{% if r.assessment.subject %}{{ r.assessment.subject }} · {% endif %}{{ r.assessment.date|date:"j M Y" }}</small></td><td>{% if r.absent %}{% t "অনুপস্থিত" %}{% elif r.score is not None %}{{ r.score|floatformat:"-2" }} / {{ r.assessment.total }}{% endif %}</td></tr>{% endfor %}</table></div>
+    {% else %}<div class="paper"><p class="muted">{% t "এখনো কোনো নম্বর প্রকাশিত হয়নি।" %}</p></div>{% endif %}
+    <div class="paper"><h3 style="margin-bottom:.6rem">{% t "সাম্প্রতিক পরীক্ষা" %}</h3>
+      {% for e in recent %}<p style="margin:.2rem 0">{{ e.title }} · <span class="muted">{{ e.submitted_at|date:"j M Y" }}</span> · {{ e.correct|bn }} {% t "সঠিক" %}</p>{% empty %}<p class="muted">{% t "এখনো কোনো পরীক্ষা দেয়নি।" %}</p>{% endfor %}</div>
+  </div></div></section>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "panel/base.html" %}{% block title %}Daily collection{% endblock %}
+{% block body %}
+<header class="phead"><div><h1>Daily collection · {{ day|date:"j F Y" }}</h1><p class="muted">Every payment received on the day, with totals per staff member and per method, for counting the cash at closing.</p></div>
+  <button class="btn noprint" onclick="window.print()"><i class="bi bi-printer"></i> Print</button></header>
+<form method="get" class="pfilters noprint"><input type="date" name="date" value="{{ day|date:'Y-m-d' }}" aria-label="Day"><label class="pcheck"><input type="checkbox" name="mine" value="1" {% if mine %}checked{% endif %}> Only my payments</label><button class="btn">Show</button></form>
+<div class="pstats"><div class="pstat ok"><span>Total received</span><b>৳{{ total }}</b><small>{{ pays|length }} payment{{ pays|length|pluralize }}{% if voided %} · {{ voided }} voided (not counted){% endif %}</small></div>
+  <div class="pstat"><span>Cash to count</span><b>৳{{ cash }}</b><small>cash payments only</small></div>
+  {% for m, v in by_method.items %}{% if m != "Cash" %}<div class="pstat"><span>{{ m }}</span><b>৳{{ v }}</b></div>{% endif %}{% endfor %}</div>
+<div class="pgrid"><section class="pcard flush"><h2 class="pad">By staff member</h2><table class="ptable"><thead><tr><th>Staff</th><th>Total</th><th>Methods</th></tr></thead><tbody>
+{% for s in staff %}<tr><td><b>{{ s.name }}</b></td><td>৳{{ s.total }}</td><td>{% for m, v in s.methods.items %}{{ m }} ৳{{ v }}{% if not forloop.last %} · {% endif %}{% endfor %}</td></tr>{% empty %}<tr><td colspan="3" class="pempty muted">Nothing received.</td></tr>{% endfor %}</tbody></table></section></div>
+<h2 class="psec">Payments</h2><div class="pcard flush"><table class="ptable"><thead><tr><th>Receipt</th><th>Student</th><th>For</th><th>Amount</th><th>Method</th><th>By</th></tr></thead><tbody>
+{% for p in pays %}<tr><td><a href="{% url 'panel_receipt' p.pk %}">R{{ p.pk|stringformat:"05d" }}</a><small>{{ p.created|date:"H:i" }}</small></td><td>{{ p.user.get_full_name|default:p.user.username }}</td><td>{% if p.purpose == 'admission' %}Admission{% else %}{{ p.month|date:"M Y" }}{% endif %}</td><td>৳{{ p.amount }}</td><td>{{ p.get_method_display }}{% if p.reference %}<small>{{ p.reference }}</small>{% endif %}</td><td>{{ p.recorded_by.username|default:"—" }}</td></tr>
+{% empty %}<tr><td colspan="6" class="pempty muted">No payments.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

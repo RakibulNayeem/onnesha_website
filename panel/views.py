@@ -14,16 +14,16 @@ from django.urls import reverse
 from django.utils import timezone
 
 from exams import roles
-from exams import fees, plans
+from exams import audit, fees, finance, plans
 from exams.models import Assessment, BatchFee, FeeLog, Profile, BatchFeeMonth, Chapter, Exam, FeeAccount, FeePayment, Mark, PremiumPlan, Question, PaymentProof, Source, Subject, Subscription, Track
 
 from .forms import CONTENT, AdmitStudentForm, AssessmentForm, BatchFeeForm, BatchMonthForm, FeeAccountForm, FeePaymentForm, PremiumPlanForm, QuestionForm, UserForm, content_form
 
 User = get_user_model()
-ROLE_NAMES = {None: "Student", roles.TEACHER: "Teacher", roles.MODERATOR: "Moderator", roles.ADMIN: "Admin", "superuser": "Superuser"}
+ROLE_NAMES = {None: "Student", roles.CASHIER: "Cashier", roles.MANAGER: "Manager", roles.TEACHER: "Teacher", roles.MODERATOR: "Moderator", roles.ADMIN: "Admin", "superuser": "Superuser"}
 
 
-def panel_view(check=roles.can_use_panel):
+def panel_view(check=roles.can_write_questions):
     def deco(view):
         @wraps(view)
         def wrapper(request, *args, **kwargs):
@@ -38,9 +38,9 @@ def panel_view(check=roles.can_use_panel):
 
 def nav(request):
     u = request.user
-    return {"can_approve": roles.can_approve(u), "can_content": roles.can_manage_content(u),
+    return {"can_approve": roles.can_approve(u), "can_questions": roles.can_write_questions(u), "can_fees": roles.can_collect_fees(u), "can_money": roles.can_manage_money(u), "can_students": roles.can_manage_students(u), "can_marks": roles.can_enter_marks(u), "can_content": roles.can_manage_content(u),
             "can_users": roles.can_manage_users(u), "role": ROLE_NAMES[roles.role(u)] if u.is_authenticated else "",
-            "drafts": visible(u).filter(status=Question.DRAFT).count() if roles.can_use_panel(u) else 0,
+            "drafts": visible(u).filter(status=Question.DRAFT).count() if roles.can_write_questions(u) else 0,
             "pending_payments": Subscription.objects.filter(status=Subscription.PENDING).count() if roles.can_manage_users(u) else 0}
 
 
@@ -55,8 +55,31 @@ def page(request, qs, per=25):
 
 
 # ---------------------------------------------------------------- dashboard
-@panel_view()
+def finance_cards(today):
+    """The money figures for the dashboard: this month, today, overdue students, new admissions and batch sizes."""
+    month = fees.first_of(today)
+    data = finance.load()
+    tot = finance.month_figures(data, month)[0]
+    last_month = fees.first_of(month - timedelta(days=1))
+    overdue = finance.dues(data, today, overdue_only=True)
+    sizes = {}
+    for u in plain_students().select_related("profile"):
+        b = batch_of(u)
+        if b and not getattr(u.profile, "left_on", None):
+            sizes[b] = sizes.get(b, 0) + 1
+    return {"month": month, "tot": tot, "today": FeePayment.objects.filter(voided=False, paid_on=today).aggregate(s=Sum("amount"))["s"] or 0,
+            "today_n": FeePayment.objects.filter(voided=False, paid_on=today).count(), "overdue_n": len(overdue), "overdue_sum": sum(r["owed"] for r in overdue),
+            "admitted": Profile.objects.filter(admitted_on__gte=month, user__in=plain_students()).count(), "batches": sorted(sizes.items()),
+            "prev": finance.month_figures(data, last_month)[0]}
+
+
+@panel_view(roles.can_use_panel)
 def dashboard(request):
+    ctx = {"nav": nav(request), "section": "home"}
+    if roles.can_collect_fees(request.user):
+        ctx["fin"] = finance_cards(timezone.localdate())
+    if not roles.can_write_questions(request.user):         # a Cashier's start page is the money
+        return render(request, "panel/dashboard.html", ctx)
     qs = visible(request.user)
     s = qs.aggregate(total=Count("id"), published=Count("id", filter=Q(status=Question.APPROVED)),
                      drafts=Count("id", filter=Q(status=Question.DRAFT)), mcq=Count("id", filter=Q(qtype=Question.MCQ)),
@@ -65,9 +88,8 @@ def dashboard(request):
     subjects = (Subject.objects.filter(questions__in=qs).annotate(n=Count("questions", distinct=True))
                 .select_related("track").order_by("-n")[:8])
     top = max([x.n for x in subjects] or [1])
-    ctx = {"nav": nav(request), "stats": s, "new_week": qs.filter(created__gte=week).count(),
-           "subjects": [(x, round(100 * x.n / top)) for x in subjects],
-           "queue": qs.filter(status=Question.DRAFT).order_by("-id")[:8], "section": "home"}
+    ctx.update({"stats": s, "new_week": qs.filter(created__gte=week).count(), "subjects": [(x, round(100 * x.n / top)) for x in subjects],
+                "queue": qs.filter(status=Question.DRAFT).order_by("-id")[:8], "questions": True})
     if roles.can_manage_users(request.user):
         ctx["people"] = {"students": User.objects.filter(is_staff=False).count(), "staff": User.objects.filter(is_staff=True).count()}
         ctx["tests_week"] = Exam.objects.filter(submitted_at__gte=week).count()
@@ -239,7 +261,7 @@ def users(request):
                                                 "role_names": [v for k, v in ROLE_NAMES.items() if k]})
 
 
-@panel_view(roles.can_manage_users)
+@panel_view(roles.can_manage_students)
 def students(request):
     """Everyone who is just a student, with their plan. Staff can give or end Premium here."""
     now = timezone.now()
@@ -247,6 +269,8 @@ def students(request):
         u = get_object_or_404(User, pk=request.POST.get("id"))
         if roles.role(u) is not None or u.is_staff:
             messages.error(request, "Only students are managed here.")
+        elif not roles.can_manage_users(request.user):
+            messages.error(request, "Only an Admin can give or end Premium.")
         elif request.POST.get("do") == "grant":
             try:
                 days = int(request.POST.get("days", ""))
@@ -325,8 +349,11 @@ def _batch_tab(request):
         obj = BatchFee.objects.filter(pk=request.POST.get("id") or 0).first()
         form = BatchFeeForm(request.POST, instance=obj)
         if form.is_valid():
+            was = obj.effective_fee if obj else None
             b = form.save()
             fees.record_month(b, timezone.localdate())
+            audit.record(request.user, "pricing", "batch fee saved", batch_label(b.level, b.batch_year), b.pk,
+                         f"now ৳{b.effective_fee}/month" + (f" (was ৳{was})" if was is not None and was != b.effective_fee else ""))
             messages.success(request, f"{batch_label(b.level, b.batch_year)} fee saved; this month's fee is recorded as ৳{b.effective_fee}.")
             return redirect(reverse("panel_pricing") + "?tab=batches")
     else:
@@ -339,6 +366,7 @@ def _batch_tab(request):
         if mform.is_valid():
             d = mform.cleaned_data
             fees.record_month(mbatch, d["month"], d["regular"], d["charged"])
+            audit.record(request.user, "pricing", "batch month set", batch_label(mbatch.level, mbatch.batch_year), mbatch.pk, f"{d['month']:%b %Y}: charged ৳{d['charged']} (regular ৳{d['regular']}); applies to later months too")
             messages.success(request, f"Saved {d['month']:%B %Y} for {batch_label(mbatch.level, mbatch.batch_year)}.")
             return redirect(reverse("panel_pricing") + f"?tab=batches&open={mbatch.pk}")
     rows = []
@@ -354,7 +382,7 @@ def _batch_tab(request):
             "rows": rows, "unset": unset, "open": int(request.GET.get("open") or (mbatch.pk if mbatch else 0))}
 
 
-@panel_view(roles.can_manage_users)
+@panel_view(roles.can_manage_money)
 def pricing(request):
     """Two tabs: the exam Premium subscription price, and the offline batch fees."""
     tab = "batches" if request.GET.get("tab") == "batches" or request.POST.get("do") in ("batch", "month") else "exam"
@@ -363,6 +391,8 @@ def pricing(request):
         if not isinstance(ctx, dict):
             return ctx
         return render(request, "panel/pricing.html", {"nav": nav(request), "section": "pricing", "tab": tab, **ctx})
+    if not roles.can_manage_users(request.user):
+        return redirect(reverse("panel_pricing") + "?tab=batches")      # the Premium price is an Admin's decision
     form = PremiumPlanForm(request.POST or None, instance=PremiumPlan.objects.first() or PremiumPlan())
     if request.method == "POST" and form.is_valid():
         form.save()
@@ -385,8 +415,7 @@ def payment_proof(request, pk):
 
 
 # ---------------------------------------------------------------- fees and marks (Admin and above)
-def plain_students():
-    return User.objects.filter(is_superuser=False, is_staff=False, groups__isnull=True)
+plain_students = finance.plain_students
 
 
 def one_student(pk):
@@ -403,7 +432,7 @@ def search_students(qs, q):
     if not q:
         return qs
     cond = (Q(username__icontains=q) | Q(first_name__icontains=q) | Q(last_name__icontains=q) | Q(email__icontains=q)
-            | Q(profile__phone__icontains=q))
+            | Q(profile__phone__icontains=q) | Q(profile__guardian_phone__icontains=q) | Q(profile__guardian_name__icontains=q))
     return qs.filter(cond | Q(pk=int(q))) if q.isdigit() else qs.filter(cond)
 
 
@@ -431,29 +460,37 @@ def _temp_password(n=8):
     return "".join(secrets.choice("abcdefghjkmnpqrstuvwxyz23456789") for _ in range(n))   # no look-alike characters
 
 
-@panel_view(roles.can_manage_users)
+def admit(d, by):
+    """Create the sign-in account, profile and fee plan for one admitted student from validated form data.
+    Returns (user, temporary password, fee). The caller shows the password once."""
+    password = _temp_password()
+    with transaction.atomic():
+        u = User.objects.create_user(d["username"], d["email"], password, first_name=d["first_name"], last_name=d["last_name"])
+        u.profile, _ = Profile.objects.update_or_create(user=u, defaults={k: d[k] for k in (
+            "phone", "level", "batch_year", "division", "institution", "gender", "birth_date", "address",
+            "guardian_name", "guardian_phone", "admitted_on")})
+        start = fees.first_of(d["admitted_on"])
+        bf = None if d["one_time"] else fees.batch_fee_for(u)
+        if d["one_time"]:
+            fee = d["admission_fee"]
+            FeeAccount.objects.create(user=u, kind=FeeAccount.ONE_TIME, one_time_fee=fee, monthly_fee=0, start_month=start, note="One-time admission fee")
+        else:
+            fee = d["monthly_fee"] or (bf.effective_fee if bf else 0)
+            if fee:
+                FeeAccount.objects.create(user=u, monthly_fee=fee, start_month=start, follow_batch=bool(bf and not d["monthly_fee"]),
+                                          note="" if d["monthly_fee"] or not bf else f"Batch fee, {batch_label(bf.level, bf.batch_year)}")
+    audit.record(by, "student", "admitted", f"{_name(u)} (ID {u.pk})", u.pk, f"{batch_of(u)}, fee ৳{fee}" + (" one-time" if d["one_time"] else "/month"))
+    return u, password, fee
+
+
+@panel_view(roles.can_manage_students)
 def admit_student(request):
     """Admit a student to an offline batch: create the sign-in account and profile, and set the monthly fee
     (the batch fee unless one is typed). The temporary password is shown once, on the page that follows."""
     form = AdmitStudentForm(request.POST or None, initial={"admitted_on": timezone.localdate()})
     if request.method == "POST" and form.is_valid():
         d = form.cleaned_data
-        password = _temp_password()
-        with transaction.atomic():
-            u = User.objects.create_user(d["username"], d["email"], password, first_name=d["first_name"], last_name=d["last_name"])
-            u.profile, _ = Profile.objects.update_or_create(user=u, defaults={k: d[k] for k in (
-                "phone", "level", "batch_year", "division", "institution", "gender", "birth_date", "address",
-                "guardian_name", "guardian_phone", "admitted_on")})
-            start = fees.first_of(d["admitted_on"])
-            bf = None if d["one_time"] else fees.batch_fee_for(u)
-            if d["one_time"]:
-                fee = d["admission_fee"]
-                FeeAccount.objects.create(user=u, kind=FeeAccount.ONE_TIME, one_time_fee=fee, monthly_fee=0, start_month=start, note="One-time admission fee")
-            else:
-                fee = d["monthly_fee"] or (bf.effective_fee if bf else 0)
-                if fee:
-                    FeeAccount.objects.create(user=u, monthly_fee=fee, start_month=start,
-                                              note="" if d["monthly_fee"] or not bf else f"Batch fee, {batch_label(bf.level, bf.batch_year)}")
+        u, password, fee = admit(d, request.user)
         return render(request, "panel/admitted.html", {"nav": nav(request), "section": "students", "s": u, "name": _name(u), "password": password,
                                                         "batch": batch_of(u), "fee": fee, "one_time": d["one_time"], "from_batch": bool(fee and not d["one_time"] and not d["monthly_fee"]),
                                                         "month": fees.first_of(d["admitted_on"])})
@@ -461,7 +498,7 @@ def admit_student(request):
     return render(request, "panel/admit_form.html", {"nav": nav(request), "section": "students", "form": form, "batch_admission": adm})
 
 
-@panel_view(roles.can_manage_users)
+@panel_view(roles.can_manage_students)
 def student_detail(request, pk):
     """One student's fee plan, month-by-month payments and published marks. Fees are shown nowhere else."""
     u = one_student(pk)
@@ -476,9 +513,12 @@ def student_detail(request, pk):
                    "amount": first_open["left"] if first_open else (account.monthly_fee if account else None)}
     pay_form = FeePaymentForm(request.POST if do == "pay" else None, initial=pay_initial)
     if do == "plan" and plan_form.is_valid():
+        old = (f"৳{account.monthly_fee}/month" + (" (follows batch)" if account.follow_batch else "") if account.kind == "monthly" else f"admission ৳{account.one_time_fee}") if account else "none"
         acct = plan_form.save(commit=False)
         acct.user = u
         acct.save()
+        audit.record(request.user, "fee", "fee plan saved", f"{_name(u)} (ID {u.pk})", u.pk,
+                     f"{old} → " + (f"৳{acct.monthly_fee}/month" + (" (follows batch)" if acct.follow_batch else "") if acct.kind == "monthly" else f"admission ৳{acct.one_time_fee}") + f", from {acct.start_month:%b %Y}")
         messages.success(request, "Fee plan saved.")
         return redirect("panel_student", pk=u.pk)
     if do == "pay" and account and pay_form.is_valid():
@@ -502,7 +542,8 @@ def student_detail(request, pk):
         "nav": nav(request), "section": "students", "s": u, "name": _name(u), "batch": batch_of(u), "prof": _prof(u),
         "premium_until": getattr(plans.active_subscription(u), "ends_at", None), "n_exams": u.exams.filter(submitted_at__isnull=False).count(), "account": account, "plan_form": plan_form,
         "pay_form": pay_form, "one_time": one_time, "ledger": ledger, "owed": fees.owed(ledger), "labels": fees.LABELS,
-        "history": u.fee_payments.select_related("recorded_by")[:60], "marks": marks})
+        "history": u.fee_payments.select_related("recorded_by")[:60], "marks": marks,
+        "guardians": u.guardians.select_related("guardian", "added_by")})
 
 
 def _batches():
@@ -561,15 +602,16 @@ def _desk_card(u, month):
         paid = fees.admission_paid(u)
         return {**base, "one_time": True, "fee": account.one_time_fee, "paid": paid, "left": max(account.one_time_fee - paid, 0),
                 "owed": max(account.one_time_fee - paid, 0), "charged": True, "status": fees.one_time_status(account.one_time_fee, paid)}
-    ledger = fees.ledger(account, u) if account and account.monthly_fee else []
+    book = fees.FeeBook()
+    fee = book.fee(account, month) if account else 0
+    ledger = fees.ledger(account, u, book) if account and (fee or account.monthly_fee) else []
     paid = sum(p.amount for p in FeePayment.objects.filter(user=u, month=month, voided=False, purpose="monthly"))
-    charged = bool(account and account.monthly_fee and account.start_month <= month)
-    return {**base, "fee": account.monthly_fee if account else 0, "paid": paid,
-            "left": max(account.monthly_fee - paid, 0) if charged else 0, "owed": fees.owed(ledger), "charged": charged,
-            "status": fees.status(account.monthly_fee, paid, month) if charged else "nofee"}
+    charged = bool(fee and account.start_month <= month <= fees.last_charged(u, month))
+    return {**base, "fee": fee, "paid": paid, "left": max(fee - paid, 0) if charged else 0, "owed": fees.owed(ledger), "charged": charged,
+            "left_batch": bool(getattr(_prof(u), "left_on", None)), "status": fees.status(fee, paid, month) if charged else "nofee"}
 
 
-@panel_view(roles.can_manage_users)
+@panel_view(roles.can_collect_fees)
 def fee_collect(request):
     """The desk: type part of a name, an ID or a phone and the matching students appear as rows. Opening a row
     goes to that student's collect page. The rows refresh as you type (?partial=1)."""
@@ -582,7 +624,7 @@ def fee_collect(request):
     return render(request, "panel/collect.html", {"nav": nav(request), "section": "collect", **ctx})
 
 
-@panel_view(roles.can_manage_users)
+@panel_view(roles.can_collect_fees)
 def fee_collect_student(request, pk):
     """One student's collect page: their fee status and history, and the full form to receive a payment."""
     u = one_student(pk)
@@ -590,7 +632,7 @@ def fee_collect_student(request, pk):
         return _collect(request, u)
     cmonth = fees.parse_month(request.GET.get("cmonth"), fees.first_of(timezone.localdate()))
     account = FeeAccount.objects.filter(user=u).first()
-    ledger = fees.ledger(account, u) if account and (account.monthly_fee or account.kind == FeeAccount.ONE_TIME) else []
+    ledger = fees.ledger(account, u) if account and (account.monthly_fee or account.follow_batch or account.kind == FeeAccount.ONE_TIME) else []
     return render(request, "panel/collect_student.html", {
         "nav": nav(request), "section": "collect", "c": _desk_card(u, cmonth), "cmonth": cmonth, "methods": FeePayment.METHODS,
         "ledger": ledger[:12], "labels": fees.LABELS, "today": timezone.localdate(),
@@ -598,7 +640,7 @@ def fee_collect_student(request, pk):
         "history": u.fee_payments.select_related("recorded_by")[:10]})
 
 
-@panel_view(roles.can_manage_users)
+@panel_view(roles.can_manage_money)
 def fee_payment_edit(request, pk):
     """Correct a payment (amount, month, date, method, reference, note) or delete it for good."""
     pay = get_object_or_404(FeePayment.objects.select_related("user"), pk=pk, user__in=plain_students())
@@ -627,7 +669,7 @@ def fee_payment_edit(request, pk):
                                                        "log": FeeLog.objects.filter(payment_id=pay.pk)[:20]})
 
 
-@panel_view(roles.can_manage_users)
+@panel_view(roles.can_manage_money)
 def fee_log(request):
     """Every change to a fee payment: who, when, what. Newest first."""
     q, action = request.GET.get("q", "").strip().lstrip("#"), request.GET.get("action", "")
@@ -644,7 +686,7 @@ def fee_log(request):
     return render(request, "panel/fee_log.html", {"nav": nav(request), "section": "feelog", "page": page(request, qs, 50), "q": q, "action": action, "actions": FeeLog.ACTIONS})
 
 
-@panel_view(roles.can_manage_users)
+@panel_view(roles.can_collect_fees)
 def fee_dues(request):
     """Every student's fee status for a month, narrowed by class, status or a search."""
     if request.GET.get("tab") == "collect" or "who" in request.GET:      # old address of the desk
@@ -658,6 +700,10 @@ def fee_dues(request):
         studs = studs.filter(profile__level=lv, profile__batch_year=int(yr) if yr.isdigit() else None)
     studs = list(search_students(studs, q))
     accts = {a.user_id: a for a in FeeAccount.objects.filter(user__in=studs)}
+    for u in studs:
+        if u.pk in accts:
+            accts[u.pk].user = u
+    book = fees.FeeBook()
     got = dict(FeePayment.objects.filter(month=month, voided=False, purpose="monthly", user__in=studs).values_list("user").annotate(s=Sum("amount")))
     adm = dict(FeePayment.objects.filter(voided=False, purpose="admission", user__in=studs).values_list("user").annotate(s=Sum("amount")))
     for u in studs:
@@ -673,22 +719,89 @@ def fee_dues(request):
                              "left": max(a.one_time_fee - paid, 0), "status": st, "charged": True, "one_time": True})
             continue
         paid = got.get(u.pk, 0)
-        charged = bool(a and a.monthly_fee and a.start_month <= month)
-        st = fees.status(a.monthly_fee, paid, month) if charged else ("nofee" if not (a and a.monthly_fee) else "notyet")
+        fee = book.fee(a, month) if a else 0
+        charged = bool(fee and a.start_month <= month <= fees.last_charged(u, month))
+        st = fees.status(fee, paid, month) if charged else ("nofee" if not fee else ("left" if getattr(u.profile, "left_on", None) else "notyet"))
         if charged:
-            totals["fee"] += a.monthly_fee
-            totals["paid"] += min(paid, a.monthly_fee)
+            totals["fee"] += fee
+            totals["paid"] += min(paid, fee)
         if not want or want == st:
-            rows.append({"u": u, "name": _name(u), "batch": batch_of(u) or "No class set", "fee": a.monthly_fee if a else 0, "paid": paid,
-                         "left": max(a.monthly_fee - paid, 0) if charged else 0, "status": st, "charged": charged})
+            rows.append({"u": u, "name": _name(u), "batch": batch_of(u) or "No class set", "fee": fee, "paid": paid,
+                         "left": max(fee - paid, 0) if charged else 0, "status": st, "charged": charged})
     return render(request, "panel/fees.html", {"nav": nav(request), "section": "fees", "rows": rows, "month": month, "q": q, "want": want,
-        "batch": batch, "batches": _batches(), "totals": totals, "left": totals["fee"] - totals["paid"], "labels": {**fees.LABELS, "nofee": "No fee set"}})
+        "batch": batch, "batches": _batches(), "totals": totals, "left": totals["fee"] - totals["paid"], "labels": {**fees.LABELS, "nofee": "No fee set", "left": "Left the batch"}})
+
+
+def _fin_data():
+    return finance.load()
+
+
+@panel_view(roles.can_collect_fees)
+def fee_report(request):
+    """A month's money: expected, collected, outstanding and the collection rate; the same per class; cash received by method;
+    a 12-month trend. ?csv=1 downloads it as a spreadsheet; the page itself prints cleanly."""
+    month = fees.parse_month(request.GET.get("month"), fees.first_of(timezone.localdate()))
+    data = _fin_data()
+    tot, per = finance.month_figures(data, month, batch_of=lambda u: batch_of(u))
+    by_method, received = finance.received(month)
+    tr = finance.trend(data, month)
+    if request.GET.get("csv"):
+        import csv
+        resp = HttpResponse(content_type="text/csv; charset=utf-8")
+        resp["Content-Disposition"] = f'attachment; filename="fee-report-{month:%Y-%m}.csv"'
+        resp.write("\ufeff")                                   # so Excel reads the Bengali text as UTF-8
+        w = csv.writer(resp)
+        w.writerow(["Fee report", f"{month:%B %Y}"])
+        w.writerow(["Class", "Students charged", "Expected", "Collected", "Outstanding", "Collection rate %"])
+        for name, r in per.items():
+            w.writerow([name, r["students"], r["expected"], r["collected"], r["outstanding"], r["rate"]])
+        w.writerow(["Total", tot["students"], tot["expected"], tot["collected"], tot["outstanding"], tot["rate"]])
+        w.writerow([])
+        w.writerow(["Cash received in " + f"{month:%B %Y}", "Amount"])
+        for r in by_method:
+            w.writerow([r["method"], r["amount"]])
+        w.writerow(["Total received", received])
+        w.writerow([])
+        w.writerow(["Month", "Expected", "Collected", "Outstanding", "Collection rate %"])
+        for r in tr:
+            w.writerow([f"{r['month']:%b %Y}", r["expected"], r["collected"], r["outstanding"], r["rate"]])
+        return resp
+    top = max([r["expected"] for r in tr] + [1])
+    for r in tr:
+        r["h_exp"], r["h_got"] = round(100 * r["expected"] / top), round(100 * r["collected"] / top)
+    return render(request, "panel/fee_report.html", {"nav": nav(request), "section": "report", "month": month, "tot": tot, "per": per,
+                                                     "by_method": by_method, "received": received, "trend": tr, "today": timezone.localdate()})
+
+
+@panel_view(roles.can_collect_fees)
+def fee_dues_list(request):
+    """Everyone who owes money, biggest debt first, each with a ready-written WhatsApp reminder to the guardian."""
+    q, batch = request.GET.get("q", "").strip(), request.GET.get("batch", "")
+    overdue_only = request.GET.get("overdue") == "1"
+    include_left = request.GET.get("left") == "1"
+    rows = finance.dues(_fin_data(), timezone.localdate(), overdue_only, include_left)
+    ids = {r["u"].pk for r in rows}
+    keep = {u.pk for u in search_students(plain_students().filter(pk__in=ids), q)} if q else ids
+    if "-" in batch:
+        lv, _, yr = batch.partition("-")
+        keep &= set(plain_students().filter(pk__in=keep, profile__level=lv, profile__batch_year=int(yr) if yr.isdigit() else None).values_list("pk", flat=True))
+    rows = [r for r in rows if r["u"].pk in keep]
+    for r in rows:
+        u, p = r["u"], _prof(r["u"])
+        r["name"], r["batch"] = _name(u), batch_of(u)
+        r["phone"] = (p.guardian_phone if p and p.guardian_phone else "") or (p.phone if p else "")
+        r["to_guardian"] = bool(p and p.guardian_phone)
+        r["wa"] = finance.whatsapp_link(finance.whatsapp_number(p.guardian_phone if p else "", p.phone if p else ""),
+                                        finance.reminder(r["name"], r["batch"], r))
+        r["month_names"] = "Admission fee" if r["admission"] else ", ".join(f"{m:%b %Y}" for m in r["months"])
+    return render(request, "panel/fee_dues_list.html", {"nav": nav(request), "section": "dues", "rows": rows, "q": q, "batch": batch, "batches": _batches(),
+                                                        "overdue_only": overdue_only, "include_left": include_left, "total": sum(r["owed"] for r in rows)})
 
 
 ORG = {"tagline": "একাডেমিক এন্ড এডমিশন কেয়ার", "address": "টাউন কলোনী চারমাথা, শেরপুর, বগুড়া", "phones": ["01774-517825", "01571-346877"]}
 
 
-@panel_view(roles.can_manage_users)
+@panel_view(roles.can_collect_fees)
 def fee_receipt(request, pk):
     """A payment receipt with the Onnesha header. The page prints it or saves it as a PDF; ?print=1 opens the print dialog."""
     pay = get_object_or_404(FeePayment.objects.select_related("user", "user__profile", "recorded_by"), pk=pk)
@@ -697,36 +810,45 @@ def fee_receipt(request, pk):
     admission = pay.purpose == "admission"
     fee = (account.one_time_fee if admission else account.monthly_fee) if account else 0
     month_paid = sum(p.amount for p in FeePayment.objects.filter(user=u, voided=False, purpose=pay.purpose, **({} if admission else {"month": pay.month})))
-    resp = render(request, "panel/receipt.html", {"p": pay, "u": u, "name": _name(u), "batch": batch_of(u), "no": f"R{pay.pk:05d}",
-                                                    "admission": admission, "fee": fee, "month_paid": month_paid, "left": max(fee - month_paid, 0),
-                                                    "back": reverse("panel_collect") + f"?cmonth={pay.month:%Y-%m}",
-                                                    "org": ORG, "autoprint": request.GET.get("print") == "1"})
-    return resp
+    ctx = {"p": pay, "u": u, "name": _name(u), "batch": batch_of(u), "no": f"R{pay.pk:05d}", "admission": admission, "fee": fee,
+           "month_paid": month_paid, "left": max(fee - month_paid, 0), "back": reverse("panel_collect") + f"?cmonth={pay.month:%Y-%m}",
+           "org": ORG, "autoprint": request.GET.get("print") == "1"}
+    if request.GET.get("pdf"):                    # a real PDF made here, so its text can be selected and copied
+        from exams import pdf
+        resp = HttpResponse(pdf.receipt(ctx), content_type="application/pdf")
+        resp["Content-Disposition"] = f'{"attachment" if request.GET.get("dl") else "inline"}; filename="receipt-{ctx["no"]}.pdf"'
+        return resp
+    return render(request, "panel/receipt.html", ctx)
 
 
-@panel_view(roles.can_manage_users)
+@panel_view(roles.can_enter_marks)
 def assessments(request):
     return render(request, "panel/assessments.html", {"nav": nav(request), "section": "marks", "rows": Assessment.objects.annotate(
         entered=Count("marks", filter=Q(marks__score__isnull=False) | Q(marks__absent=True)))})
 
 
-@panel_view(roles.can_manage_users)
+@panel_view(roles.can_enter_marks)
 def assessment_edit(request, pk=None):
     obj = get_object_or_404(Assessment, pk=pk) if pk else None
     if obj and request.method == "POST" and request.POST.get("do") == "delete":
+        if not roles.can_manage_students(request.user):
+            return render(request, "panel/forbidden.html", {"nav": nav(request)}, status=403)
+        audit.record(request.user, "marks", "assessment deleted", obj.name, obj.pk, f"{obj.marks.count()} marks removed")
         obj.delete()
         messages.info(request, f"{obj.name} and its marks were deleted.")
         return redirect("panel_assessments")
     form = AssessmentForm(request.POST or None, instance=obj)
     if request.method == "POST" and form.is_valid():
+        was = obj.pk if obj else None
         obj = form.save()
+        audit.record(request.user, "marks", "assessment edited" if was else "assessment created", obj.name, obj.pk, f"total {obj.total}, {obj.date}")
         messages.success(request, "Saved.")
         return redirect("panel_marks", pk=obj.pk)
     return render(request, "panel/assessment_form.html", {"nav": nav(request), "section": "marks", "form": form, "obj": obj})
 
 
 def _marks_roster(a):
-    qs = plain_students().select_related("profile").order_by("first_name", "username")
+    qs = plain_students().select_related("profile").filter(profile__left_on__isnull=True).order_by("first_name", "username")
     if a.level:
         qs = qs.filter(profile__level=a.level)
     if a.batch_year:
@@ -734,7 +856,7 @@ def _marks_roster(a):
     return qs
 
 
-@panel_view(roles.can_manage_users)
+@panel_view(roles.can_enter_marks)
 def marks_entry(request, pk):
     """Type every student's marks for one assessment and save once. Nothing is saved if any row is invalid."""
     from decimal import Decimal, InvalidOperation
@@ -746,6 +868,7 @@ def marks_entry(request, pk):
         if request.POST.get("do") in ("publish", "unpublish"):
             a.published = request.POST["do"] == "publish"
             a.save(update_fields=["published"])
+            audit.record(request.user, "marks", "published" if a.published else "unpublished", a.name, a.pk)
             messages.success(request, "Published: students can now see these marks." if a.published else "Unpublished: hidden from students.")
             return redirect("panel_marks", pk=a.pk)
         clean = {}
@@ -764,12 +887,21 @@ def marks_entry(request, pk):
                     continue
             clean[s.pk] = (score, absent, remark)
         if not errors:
+            changed = []
+            for uid, (score, absent, remark) in clean.items():       # what actually changed, for the audit log
+                m = existing.get(uid)
+                was = None if not m else ("absent" if m.absent else (None if m.score is None else f"{m.score:g}"))
+                now = "absent" if absent else (None if score is None else f"{score:g}")
+                if (was, (m.remark if m else "")) != (now, remark):
+                    changed.append(f"{_name(next(x for x in students if x.pk == uid))}: {was or '—'} → {now or '—'}")
             with transaction.atomic():
                 for uid, (score, absent, remark) in clean.items():
                     if score is None and not absent and not remark:
                         a.marks.filter(user_id=uid).delete()
                     else:
                         Mark.objects.update_or_create(assessment=a, user_id=uid, defaults={"score": score, "absent": absent, "remark": remark})
+            if changed:
+                audit.record(request.user, "marks", "marks edited", a.name, a.pk, f"{len(changed)} changed. " + "; ".join(changed[:12]) + (" …" if len(changed) > 12 else ""))
             messages.success(request, f"Marks saved for {len(clean)} students.")
             return redirect("panel_marks", pk=a.pk)
     rows = []

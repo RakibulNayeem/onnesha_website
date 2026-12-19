@@ -20,7 +20,7 @@ table{width:100%;border-collapse:collapse;margin-top:.4rem}td{padding:.4rem 0;bo
 .foot{margin-top:1.5rem;padding-top:.8rem;border-top:1px solid #e3e8ec;font-size:.8rem;color:#5b6b73;text-align:center}.foot b{color:#14232b}
 @media print{body{background:#fff}.bar{display:none}.rc{border:0;margin:0;max-width:none;padding:0}}
 </style></head><body>
-<div class="bar"><button class="pri" onclick="window.print()">Print</button><button id="dl" type="button">Download PDF</button><a href="{{ back }}">← Back to fees</a></div>
+<div class="bar"><button class="pri" onclick="window.print()">Print</button><a href="?pdf=1&dl=1">Download PDF</a><a href="{{ back }}">← Back to fees</a></div>
 <main class="rc" id="receipt">{% if p.voided %}<div class="void">VOID</div>{% endif %}
   <div class="hd"><div class="brand"><img src="{% static 'img/logo-new/mark-c-512.png' %}" alt="Onnesha logo"><div><h1>অন্বেষা<span>Onnesha</span></h1><small>{{ org.tagline }}</small></div></div>
     <div class="no"><b>{{ no }}</b><small>{{ p.paid_on|date:"j F Y" }}</small><span class="kind">{% if admission %}Admission fee{% else %}Monthly fee{% endif %} receipt</span></div></div>
@@ -33,16 +33,7 @@ table{width:100%;border-collapse:collapse;margin-top:.4rem}td{padding:.4rem 0;bo
   <div class="sig"><span>Received by {{ p.recorded_by.username|default:"—" }}</span><span>Guardian / student</span></div>
   <p class="foot"><b>Thank you.</b> Please keep this receipt. · {{ org.address }} · {% for ph in org.phones %}{{ ph }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
 </main>
-<script src="{% static 'js/html2pdf.bundle.min.js' %}"></script>
 <script>
-document.getElementById('dl').addEventListener('click',function(){
-  var b=this,t=b.textContent; b.disabled=true; b.textContent='Preparing PDF…';
-  var done=function(){b.disabled=false;b.textContent=t;};
-  var go=function(){html2pdf().set({margin:[10,10,10,10],filename:'receipt-{{ no }}.pdf',image:{type:'jpeg',quality:.98},
-    html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff'},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}})
-    .from(document.getElementById('receipt')).save().then(done).catch(function(){done();alert('Could not make the PDF. Use Print and choose Save as PDF.');});};
-  (document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(go);
-});
 {% if autoprint %}window.addEventListener('load',function(){setTimeout(function(){window.print()},250)});{% endif %}
 </script>
 </body></html>
