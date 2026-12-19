@@ -1,6 +1,8 @@
 {% extends "panel/base.html" %}{% block title %}Pricing{% endblock %}
 {% block body %}
-<header class="phead"><div><h1>Pricing</h1><p class="muted">The Premium price students see and pay for one year.</p></div></header>
+<header class="phead"><div><h1>Pricing</h1><p class="muted">What students pay: the exam Premium subscription, and the monthly fee of each offline batch.</p></div></header>
+<nav class="ptabs"><a href="?tab=exam" class="{% if tab == 'exam' %}on{% endif %}"><i class="bi bi-gem"></i> Exam subscription</a><a href="?tab=batches" class="{% if tab == 'batches' %}on{% endif %}"><i class="bi bi-people"></i> Offline batch fees</a></nav>
+{% if tab == 'exam' %}
 <div class="pplan">
 <form method="post" class="pcard narrow" autocomplete="off">{% csrf_token %}{% if form.non_field_errors %}<div class="perr">{{ form.non_field_errors }}</div>{% endif %}
   <div class="prow2">{% include "panel/_field.html" with f=form.price %}{% include "panel/_field.html" with f=form.original_price %}</div>
@@ -14,4 +16,31 @@
   <div class="big">{% if was %}<del>৳{{ was }}</del>{% endif %}৳{{ price }}</div><small>per year · ≈ ৳{{ per_month }} / month</small>
   {% if until %}<small>Offer ends {{ until|date:"j M Y, H:i" }}</small>{% elif was %}<small>No end date: open-ended offer</small>{% endif %}
 </aside></div>
+{% else %}
+<div class="pcard flush"><table class="ptable"><thead><tr><th>Batch</th><th>Students</th><th>Regular fee</th><th>Offer fee</th><th>Charging now</th><th>Status</th><th></th></tr></thead><tbody>
+{% for r in rows %}<tr><td><b>{{ r.label }}</b>{% if r.b.note %}<small>{{ r.b.note }}</small>{% endif %}</td><td>{{ r.students }}</td><td>৳{{ r.b.monthly_fee }}</td>
+  <td>{% if r.b.offer_fee %}৳{{ r.b.offer_fee }}{% if r.b.offer_on and r.b.offer_ends %}<small>until {{ r.b.offer_ends|date:"j M Y" }}</small>{% endif %}{% else %}—{% endif %}</td>
+  <td><b>৳{{ r.b.effective_fee }}</b>{% if r.b.offer_active %} <span class="pst draft">Offer</span>{% endif %}</td>
+  <td><span class="pst {% if r.b.running %}approved{% endif %}">{% if r.b.running %}Running{% else %}Closed{% endif %}</span></td>
+  <td class="r"><a class="btn sm" href="?tab=batches&edit={{ r.b.pk }}#batchform">Edit</a></td></tr>
+<tr><td colspan="7" style="padding:0"><details class="phist" {% if open == r.b.pk %}open{% endif %}><summary>Month-by-month fee of {{ r.label }} ({{ r.history|length }} recorded)</summary>
+  <div class="phist-in"><table class="ptable"><thead><tr><th>Month</th><th>Regular</th><th>Charged</th></tr></thead><tbody>
+  {% for h in r.history %}<tr><td>{{ h.month|date:"F Y" }}</td><td>৳{{ h.regular }}</td><td><b>৳{{ h.charged }}</b>{% if h.charged != h.regular %} <span class="pst draft">Offer</span>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="3" class="muted">Nothing recorded yet.</td></tr>{% endfor %}</tbody></table>
+  <form method="post" class="pfind">{% csrf_token %}<input type="hidden" name="do" value="month"><input type="hidden" name="id" value="{{ r.b.pk }}">
+    <label>Month{{ r.mform.month }}</label><label>Regular ৳{{ r.mform.regular }}</label><label>Charged ৳{{ r.mform.charged }}</label><button class="btn sm">Add / correct month</button></form>
+  {{ r.mform.non_field_errors }}{% for f in r.mform %}{% for e in f.errors %}<small class="ferr">{{ f.label }}: {{ e }}</small>{% endfor %}{% endfor %}</div></details></td></tr>
+{% empty %}<tr><td colspan="7" class="pempty muted">No batch fees yet. Add one below.</td></tr>{% endfor %}</tbody></table></div>
+{% if unset %}<p class="muted" style="margin:.9rem 0 .3rem">Batches your students are in, with no fee set yet:</p><div class="pmatches">{% for lv, yr, lab in unset %}<a class="btn sm" href="?tab=batches&level={{ lv }}&year={{ yr }}#batchform">Set fee for {{ lab }}</a>{% endfor %}</div>{% endif %}
+<form method="post" id="batchform" class="pcard narrow" style="margin-top:1.2rem" autocomplete="off">{% csrf_token %}<input type="hidden" name="do" value="batch">{% if editing %}<input type="hidden" name="id" value="{{ editing.pk }}">{% endif %}
+  <h2>{% if editing %}Edit {{ editing }}{% else %}Add an offline batch{% endif %}</h2>{% if form.non_field_errors %}<div class="perr">{{ form.non_field_errors }}</div>{% endif %}
+  <div class="prow2">{% include "panel/_field.html" with f=form.level %}{% include "panel/_field.html" with f=form.batch_year %}</div>
+  <div class="prow2">{% include "panel/_field.html" with f=form.monthly_fee %}{% include "panel/_field.html" with f=form.offer_fee %}</div>
+  <label class="pcheck"><input type="checkbox" name="offer_on" {% if form.offer_on.value %}checked{% endif %}> {{ form.offer_on.label }}</label>
+  {% include "panel/_field.html" with f=form.offer_ends %}
+  <label class="pcheck"><input type="checkbox" name="running" {% if form.running.value %}checked{% endif %}> {{ form.running.label }}</label>
+  {% include "panel/_field.html" with f=form.note %}
+  <p class="muted" style="font-size:.88rem">Saving also records this month's fee in the batch's month-by-month history, so you can look back later. Students already set up keep their own fee; a new student's fee starts from the batch fee.</p>
+  <div class="pbtns"><button class="btn pri">Save batch fee</button>{% if editing %}<a class="btn flat" href="?tab=batches">Cancel</a>{% endif %}</div></form>
+{% endif %}
 {% endblock %}

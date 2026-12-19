@@ -15,9 +15,9 @@ from django.utils import timezone
 
 from exams import roles
 from exams import fees, plans
-from exams.models import Assessment, Chapter, Exam, FeeAccount, FeePayment, Mark, PremiumPlan, Question, PaymentProof, Source, Subject, Subscription, Track
+from exams.models import Assessment, BatchFee, BatchFeeMonth, Chapter, Exam, FeeAccount, FeePayment, Mark, PremiumPlan, Question, PaymentProof, Source, Subject, Subscription, Track
 
-from .forms import CONTENT, AssessmentForm, FeeAccountForm, FeePaymentForm, PremiumPlanForm, QuestionForm, UserForm, content_form
+from .forms import CONTENT, AssessmentForm, BatchFeeForm, BatchMonthForm, FeeAccountForm, FeePaymentForm, PremiumPlanForm, QuestionForm, UserForm, content_form
 
 User = get_user_model()
 ROLE_NAMES = {None: "Student", roles.TEACHER: "Teacher", roles.MODERATOR: "Moderator", roles.ADMIN: "Admin", "superuser": "Superuser"}
@@ -317,16 +317,59 @@ def payments(request):
                                                     "status": status, "section": "payments", "price": plans.pricing()[0]})
 
 
+def _batch_tab(request):
+    """Offline batch fees: add/edit a batch's fee and offer, and correct what any past month's fee was."""
+    do = request.POST.get("do") if request.method == "POST" else None
+    editing = BatchFee.objects.filter(pk=request.GET.get("edit") or 0).first()
+    if do == "batch":
+        obj = BatchFee.objects.filter(pk=request.POST.get("id") or 0).first()
+        form = BatchFeeForm(request.POST, instance=obj)
+        if form.is_valid():
+            b = form.save()
+            fees.record_month(b, timezone.localdate())
+            messages.success(request, f"{batch_label(b.level, b.batch_year)} fee saved; this month's fee is recorded as ৳{b.effective_fee}.")
+            return redirect(reverse("panel_pricing") + "?tab=batches")
+    else:
+        pre = {"level": request.GET.get("level"), "batch_year": request.GET.get("year")} if request.GET.get("level") else None
+        form = BatchFeeForm(instance=editing, initial=pre)
+    mform, mbatch = None, None
+    if do == "month":
+        mbatch = get_object_or_404(BatchFee, pk=request.POST.get("id"))
+        mform = BatchMonthForm(request.POST)
+        if mform.is_valid():
+            d = mform.cleaned_data
+            fees.record_month(mbatch, d["month"], d["regular"], d["charged"])
+            messages.success(request, f"Saved {d['month']:%B %Y} for {batch_label(mbatch.level, mbatch.batch_year)}.")
+            return redirect(reverse("panel_pricing") + f"?tab=batches&open={mbatch.pk}")
+    rows = []
+    for b in BatchFee.objects.prefetch_related("history"):
+        rows.append({"b": b, "label": batch_label(b.level, b.batch_year), "history": list(b.history.all())[:24],
+                     "students": plain_students().filter(profile__level=b.level, profile__batch_year=b.batch_year).count(),
+                     "mform": mform if mbatch and mbatch.pk == b.pk else BatchMonthForm(initial={"month": fees.first_of(timezone.localdate()), "regular": b.monthly_fee, "charged": b.effective_fee})})
+    have = {(b.level, b.batch_year) for b in BatchFee.objects.all()}
+    from exams.models import Profile
+    unset = sorted(((lv, yr, batch_label(lv, yr)) for lv, yr in Profile.objects.filter(user__in=plain_students()).exclude(level="").exclude(batch_year=None)
+                    .values_list("level", "batch_year").distinct() if (lv, yr) not in have), key=lambda x: x[2])
+    return {"form": form, "editing": editing or (BatchFee.objects.filter(pk=request.POST.get("id")).first() if do == "batch" else None),
+            "rows": rows, "unset": unset, "open": int(request.GET.get("open") or (mbatch.pk if mbatch else 0))}
+
+
 @panel_view(roles.can_manage_users)
 def pricing(request):
-    """The Premium price: offer price, original price and an optional offer end time."""
+    """Two tabs: the exam Premium subscription price, and the offline batch fees."""
+    tab = "batches" if request.GET.get("tab") == "batches" or request.POST.get("do") in ("batch", "month") else "exam"
+    if tab == "batches":
+        ctx = _batch_tab(request)
+        if not isinstance(ctx, dict):
+            return ctx
+        return render(request, "panel/pricing.html", {"nav": nav(request), "section": "pricing", "tab": tab, **ctx})
     form = PremiumPlanForm(request.POST or None, instance=PremiumPlan.objects.first() or PremiumPlan())
     if request.method == "POST" and form.is_valid():
         form.save()
         messages.success(request, "Premium price saved.")
         return redirect("panel_pricing")
     price, was, until = plans.pricing()
-    return render(request, "panel/pricing.html", {"nav": nav(request), "form": form, "section": "pricing", "price": price,
+    return render(request, "panel/pricing.html", {"nav": nav(request), "form": form, "section": "pricing", "tab": tab, "price": price,
                                                    "was": was, "until": until, "per_month": round(price / 12)})
 
 
@@ -474,7 +517,7 @@ def _desk_card(u, month):
     return {"u": u, "name": _name(u), "batch": batch_of(u), "prof": _prof(u), "fee": account.monthly_fee if account else 0, "paid": paid,
             "left": max(account.monthly_fee - paid, 0) if charged else 0, "owed": fees.owed(ledger), "charged": charged,
             "status": fees.status(account.monthly_fee, paid, month) if charged else "nofee",
-            "last": FeePayment.objects.filter(user=u, voided=False).first()}
+            "last": FeePayment.objects.filter(user=u, voided=False).first(), "batch_fee": fees.batch_fee_for(u)}
 
 
 @panel_view(roles.can_manage_users)

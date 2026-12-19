@@ -19,7 +19,7 @@
     <form method="post" action="?tab=collect&who={{ card.u.pk }}&cmonth={{ cmonth|date:'Y-m' }}" class="pcollectform">{% csrf_token %}
       <input type="hidden" name="do" value="collect"><input type="hidden" name="id" value="{{ card.u.pk }}"><input type="hidden" name="month" value="{{ cmonth|date:'Y-m' }}">
       <h3>Receive fee for {{ cmonth|date:"F Y" }}</h3>
-      {% if not card.fee %}<label>Monthly fee ৳<input type="number" name="fee" min="1" required></label>{% endif %}
+      {% if not card.fee %}<label>Monthly fee ৳<input type="number" name="fee" min="1" required value="{{ card.batch_fee.effective_fee|default:"" }}"></label>{% if card.batch_fee %}<small class="muted">Batch fee for {{ card.batch }}{% if card.batch_fee.offer_active %} (offer, regular ৳{{ card.batch_fee.monthly_fee }}){% endif %}.</small>{% endif %}{% endif %}
       <label>Amount received ৳<input type="number" name="amount" min="1" required value="{% if card.left %}{{ card.left }}{% endif %}"></label>
       <label>Method<select name="method">{% for k, l in methods %}<option value="{{ k }}">{{ l }}</option>{% endfor %}</select></label>
       <label>Receipt / txn no.<input type="text" name="reference" maxlength="40"></label>

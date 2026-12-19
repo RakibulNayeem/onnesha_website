@@ -386,3 +386,49 @@ class Mark(models.Model):
 
     def __str__(self):
         return f"{self.user} {self.assessment}: {'absent' if self.absent else self.score}"
+
+
+class BatchFee(models.Model):
+    """The monthly fee of one offline batch (a class and its exam year, e.g. SSC 29), with an optional offer.
+    Staff-only, like all class fees. A student's own fee (FeeAccount) starts from this when it is first set."""
+    level = models.CharField("class", max_length=6, choices=Profile.LEVELS)
+    batch_year = models.PositiveSmallIntegerField("batch year (exam year)", help_text="E.g. 2029 for SSC 29.")
+    monthly_fee = models.PositiveIntegerField("regular monthly fee (৳)")
+    offer_fee = models.PositiveIntegerField("offer fee (৳)", null=True, blank=True)
+    offer_on = models.BooleanField("offer running", default=False)
+    offer_ends = models.DateField("offer ends on", null=True, blank=True, help_text="Optional. After this day the regular fee applies.")
+    running = models.BooleanField("running offline", default=True)
+    note = models.CharField(max_length=200, blank=True)
+
+    class Meta:
+        ordering = ["-running", "level", "-batch_year"]
+        constraints = [models.UniqueConstraint(fields=["level", "batch_year"], name="one_fee_per_batch")]
+
+    @property
+    def offer_active(self):
+        return bool(self.offer_on and self.offer_fee is not None and self.offer_fee < self.monthly_fee
+                    and (not self.offer_ends or self.offer_ends >= timezone.localdate()))
+
+    @property
+    def effective_fee(self):
+        """What a student of this batch is charged now."""
+        return self.offer_fee if self.offer_active else self.monthly_fee
+
+    def __str__(self):
+        return f"{self.get_level_display()} {self.batch_year}: ৳{self.effective_fee}"
+
+
+class BatchFeeMonth(models.Model):
+    """What a batch's fee was in one month, kept so old months can be looked up after the fee changes."""
+    batch = models.ForeignKey(BatchFee, on_delete=models.CASCADE, related_name="history")
+    month = models.DateField(help_text="Always the 1st of the month.")
+    regular = models.PositiveIntegerField("regular fee (৳)")
+    charged = models.PositiveIntegerField("fee charged (৳)", help_text="The offer fee if an offer was on, else the regular fee.")
+    updated = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-month"]
+        constraints = [models.UniqueConstraint(fields=["batch", "month"], name="one_row_per_batch_month")]
+
+    def __str__(self):
+        return f"{self.batch} {self.month:%b %Y}: ৳{self.charged}"

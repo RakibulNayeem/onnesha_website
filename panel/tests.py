@@ -264,3 +264,51 @@ class FindStudents(PanelBase):
         prof = self.client.get(reverse("panel_student", args=[self.student.pk])).content.decode()
         for bit in ("Dhaka College", "01700000000", "HSC 28", f"Student ID"):
             self.assertIn(bit, prof)
+
+
+class BatchFees(PanelBase):
+    def save_batch(self, **over):
+        d = {"do": "batch", "level": "ssc", "batch_year": 2029, "monthly_fee": 1000, "offer_fee": 800, "offer_on": "on", "running": "on"}
+        d.update(over)
+        return self.client.post(reverse("panel_pricing"), d)
+
+    def test_both_tabs_are_admin_only(self):
+        for who in (self.teacher, self.mod, self.student):
+            self.client.force_login(who)
+            self.assertEqual(self.client.get(reverse("panel_pricing"), {"tab": "batches"}).status_code, 403)
+        self.client.force_login(self.adm)
+        for tab in ("exam", "batches"):
+            self.assertEqual(self.client.get(reverse("panel_pricing"), {"tab": tab}).status_code, 200)
+
+    def test_saving_a_batch_records_this_months_fee_and_past_months_can_be_added(self):
+        from datetime import date
+        from exams.models import BatchFee, BatchFeeMonth
+        self.client.force_login(self.adm)
+        self.save_batch()
+        b = BatchFee.objects.get()
+        self.assertEqual(b.effective_fee, 800)
+        this = BatchFeeMonth.objects.get()
+        self.assertEqual((this.month, this.regular, this.charged), (date.today().replace(day=1), 1000, 800))
+        self.client.post(reverse("panel_pricing"), {"do": "month", "id": b.pk, "month": "2026-01", "regular": 900, "charged": 900})
+        self.assertEqual(b.history.get(month=date(2026, 1, 1)).charged, 900)
+        html = self.client.get(reverse("panel_pricing"), {"tab": "batches"}).content.decode()
+        self.assertIn("SSC 29", html); self.assertIn("January 2026", html)
+        self.save_batch(monthly_fee=1200, offer_on="")            # changing the fee updates only this month's row
+        self.assertEqual(b.history.get(month=date(2026, 1, 1)).charged, 900)
+        self.assertEqual(b.history.count(), 2)
+
+    def test_offer_must_be_lower_and_each_batch_once(self):
+        from exams.models import BatchFee
+        self.client.force_login(self.adm)
+        self.save_batch(offer_fee=1000)
+        self.assertFalse(BatchFee.objects.exists())
+        self.save_batch(); self.save_batch()
+        self.assertEqual(BatchFee.objects.count(), 1)
+
+    def test_collect_form_starts_from_the_batch_fee(self):
+        from exams.models import Profile
+        Profile.objects.update_or_create(user=self.student, defaults={"level": "ssc", "batch_year": 2029})
+        self.client.force_login(self.adm)
+        self.save_batch()
+        desk = self.client.get(reverse("panel_fees"), {"who": self.student.pk}).content.decode()
+        self.assertIn('value="800"', desk)

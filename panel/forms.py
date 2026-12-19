@@ -3,7 +3,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
 
 from exams import roles
-from exams.models import Assessment, Chapter, FeeAccount, FeePayment, PremiumPlan, Question, Source, Subject, Track
+from exams.models import Assessment, BatchFee, Chapter, FeeAccount, FeePayment, PremiumPlan, Question, Source, Subject, Track
 
 User = get_user_model()
 PARTS = range(1, 5)          # a creative question has up to four parts (ক খ গ ঘ)
@@ -183,4 +183,35 @@ class AssessmentForm(forms.ModelForm):
             self.add_error("pass_marks", "Pass marks cannot be more than the total.")
         if self.instance.pk and d.get("total") and self.instance.marks.filter(score__gt=d["total"]).exists():
             self.add_error("total", "Some entered marks are above this total. Fix those marks first.")
+        return d
+
+
+class BatchFeeForm(forms.ModelForm):
+    class Meta:
+        model = BatchFee
+        fields = ["level", "batch_year", "monthly_fee", "offer_fee", "offer_on", "offer_ends", "running", "note"]
+        widgets = {"offer_ends": forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"})}
+
+    def clean(self):
+        d = super().clean()
+        if d.get("offer_on"):
+            if d.get("offer_fee") is None:
+                self.add_error("offer_fee", "Enter the offer fee, or untick the offer.")
+            elif d.get("monthly_fee") is not None and d["offer_fee"] >= d["monthly_fee"]:
+                self.add_error("offer_fee", "The offer fee must be lower than the regular fee.")
+        return d
+
+
+class BatchMonthForm(forms.Form):
+    month = _month_field("Month")
+    regular = forms.IntegerField(label="Regular fee (৳)", min_value=0)
+    charged = forms.IntegerField(label="Fee charged (৳)", min_value=0)
+
+    def clean_month(self):
+        return self.cleaned_data["month"].replace(day=1)
+
+    def clean(self):
+        d = super().clean()
+        if d.get("regular") is not None and d.get("charged") is not None and d["charged"] > d["regular"]:
+            self.add_error("charged", "The fee charged cannot be above the regular fee.")
         return d

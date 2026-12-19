@@ -68,3 +68,22 @@ def ledger(account, user):
 def owed(rows):
     """Total still unpaid across every month of a ledger."""
     return sum(r["left"] for r in rows)
+
+
+def batch_fee_for(user):
+    """The BatchFee of the student's class and batch year, or None."""
+    from .models import BatchFee
+    p = getattr(user, "profile", None)
+    if not p or not p.level or not p.batch_year:
+        return None
+    return BatchFee.objects.filter(level=p.level, batch_year=p.batch_year).first()
+
+
+def record_month(batch, month, regular=None, charged=None):
+    """Remember what the batch's fee is for a month (the current fee unless given). Safe to repeat."""
+    from .models import BatchFeeMonth
+    obj, _ = BatchFeeMonth.objects.update_or_create(
+        batch=batch, month=first_of(month),
+        defaults={"regular": batch.monthly_fee if regular is None else regular,
+                  "charged": batch.effective_fee if charged is None else charged})
+    return obj

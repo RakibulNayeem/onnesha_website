@@ -151,3 +151,5 @@
 .ptabs{display:flex;gap:.4rem;margin:0 0 1.2rem;border-bottom:1px solid var(--pline,var(--line))}
 .ptabs a{padding:.6rem 1rem;font-weight:700;color:var(--muted);text-decoration:none;border-bottom:3px solid transparent;margin-bottom:-1px;display:flex;gap:.4rem;align-items:center}
 .ptabs a:hover{color:var(--ink)}.ptabs a.on{color:var(--brand);border-bottom-color:var(--brand)}
+.phist{border-top:1px dashed var(--pline,var(--line))}.phist summary{cursor:pointer;padding:.55rem 1rem;color:var(--muted);font-weight:600;font-size:.85rem}
+.phist-in{padding:.2rem 1rem 1rem}.phist-in .ptable{margin-bottom:.8rem}
