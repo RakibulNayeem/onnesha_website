@@ -377,5 +377,8 @@ class AdmitStudent(PanelBase):
         self.assertContains(self.client.get(reverse("panel_receipt", args=[pay.pk])), "Admission fee (one-time)")
         page = self.client.get(url).content.decode()
         self.assertIn("left ৳2000", page)
+        self.assertIn("Print receipt", page); self.assertIn(reverse("panel_receipt", args=[pay.pk]) + "?print=1", page)
+        self.assertContains(self.client.get(reverse("panel_receipt", args=[pay.pk]), {"print": 1}), "window.print()")
+        self.assertNotContains(self.client.get(reverse("panel_receipt", args=[pay.pk])), "window.print()</script>")
         row = self.client.get(reverse("panel_fees"), {"month": "2027-05"}).content.decode()
         self.assertIn("admission fee only", row)

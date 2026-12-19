@@ -2,7 +2,8 @@
 {% block body %}
 <header class="phead"><div><div class="crumbs"><a href="{% url 'panel_collect' %}">Collect fees</a></div><h1>{{ c.name }}</h1>
   <p class="muted">ID {{ c.u.pk }} · {{ c.batch|default:"No class set" }}{% if c.prof.phone %} · {{ c.prof.phone }}{% endif %}{% if c.prof.institution %} · {{ c.prof.institution }}{% endif %}</p></div>
-  <a class="btn" href="{% url 'panel_student' c.u.pk %}">Full profile</a></header>
+  <div class="pbtns" style="margin:0">{% if latest %}<a class="btn pri" href="{% url 'panel_receipt' latest.pk %}?print=1" target="_blank" rel="noopener"><i class="bi bi-printer"></i> Print receipt</a>{% endif %}
+    <a class="btn" href="{% url 'panel_student' c.u.pk %}">Full profile</a></div></header>
 
 <div class="pplan">
 <div class="pcard narrow"><h2>Receive a fee</h2>
@@ -26,6 +27,6 @@
     <td><span class="pst {% if r.status == 'paid' %}approved{% elif r.status == 'overdue' %}off{% elif r.status == 'partial' %}draft{% endif %}">{{ r.status|capfirst }}</span></td></tr>{% endfor %}</tbody></table>
   {% else %}<p class="muted">No fee set yet. It is set when you receive the first payment.</p>{% endif %}
   {% if history %}<h2 style="margin-top:1.2rem">Recent payments</h2><table class="ptable"><tbody>
-  {% for p in history %}<tr {% if p.voided %}style="opacity:.55;text-decoration:line-through"{% endif %}><td>{% if p.purpose == 'admission' %}Admission{% else %}{{ p.month|date:"M Y" }}{% endif %}</td><td>৳{{ p.amount }}</td><td>{{ p.paid_on|date:"j M Y" }}<small>{{ p.get_method_display }}{% if p.reference %} · {{ p.reference }}{% endif %}</small></td><td class="r"><a class="btn sm flat" href="{% url 'panel_receipt' p.pk %}">Receipt</a></td></tr>{% endfor %}</tbody></table>{% endif %}</div>
+  {% for p in history %}<tr {% if p.voided %}style="opacity:.55;text-decoration:line-through"{% endif %}><td>{% if p.purpose == 'admission' %}Admission{% else %}{{ p.month|date:"M Y" }}{% endif %}</td><td>৳{{ p.amount }}</td><td>{{ p.paid_on|date:"j M Y" }}<small>{{ p.get_method_display }}{% if p.reference %} · {{ p.reference }}{% endif %}</small></td><td class="r"><a class="btn sm flat" href="{% url 'panel_receipt' p.pk %}">View</a> <a class="btn sm" href="{% url 'panel_receipt' p.pk %}?print=1" target="_blank" rel="noopener" aria-label="Print receipt"><i class="bi bi-printer"></i></a></td></tr>{% endfor %}</tbody></table>{% endif %}</div>
 </div>
 {% endblock %}

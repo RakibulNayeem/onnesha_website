@@ -25,4 +25,4 @@ table{width:100%;border-collapse:collapse;margin-top:.4rem}td{padding:.4rem 0;bo
   {% if p.note %}<p><b>Note:</b> {{ p.note }}</p>{% endif %}
   <div class="sig"><span>Received by {{ p.recorded_by.username|default:"—" }}</span><span>Guardian / student</span></div>
   <p class="foot">Thank you. Please keep this receipt.</p>
-</main></body></html>
+</main>{% if autoprint %}<script>window.addEventListener('load',function(){setTimeout(function(){window.print()},250)})</script>{% endif %}</body></html>

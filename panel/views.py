@@ -590,6 +590,7 @@ def fee_collect_student(request, pk):
     return render(request, "panel/collect_student.html", {
         "nav": nav(request), "section": "collect", "c": _desk_card(u, cmonth), "cmonth": cmonth, "methods": FeePayment.METHODS,
         "ledger": ledger[:12], "labels": fees.LABELS, "today": timezone.localdate(),
+        "latest": u.fee_payments.filter(voided=False).order_by("-created").first(),
         "history": u.fee_payments.select_related("recorded_by")[:10]})
 
 
@@ -646,7 +647,7 @@ def fee_receipt(request, pk):
     resp = render(request, "panel/receipt.html", {"p": pay, "u": u, "name": _name(u), "batch": batch_of(u), "no": f"R{pay.pk:05d}",
                                                     "admission": admission, "fee": fee, "month_paid": month_paid, "left": max(fee - month_paid, 0),
                                                     "back": reverse("panel_collect") + f"?cmonth={pay.month:%Y-%m}",
-                                                    "download": request.GET.get("download") == "1"})
+                                                    "download": request.GET.get("download") == "1", "autoprint": request.GET.get("print") == "1"})
     if request.GET.get("download") == "1":
         resp["Content-Disposition"] = f'attachment; filename="receipt-R{pay.pk:05d}.html"'
     return resp
