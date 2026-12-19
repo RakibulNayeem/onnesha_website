@@ -15,3 +15,11 @@ echo "Using interpreter: $($PY --version)"
 
 "$PY" -c "import django; print('Django', django.get_version(), 'installed OK')"
 "$PY" manage.py collectstatic --noinput --clear
+
+# Apply new migrations to the production database. Needs DATABASE_URL at build time; without it
+# Django would migrate a throwaway SQLite file, so fail loudly instead of pretending it worked.
+if [ -z "${DATABASE_URL:-}" ]; then
+  echo "DATABASE_URL is not set for the build: cannot run migrations" >&2
+  exit 1
+fi
+"$PY" manage.py migrate --noinput
