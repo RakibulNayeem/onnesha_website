@@ -7,12 +7,19 @@
   <div id="rows" class="pcrows" aria-live="polite">{% include "panel/_collect_rows.html" %}</div></section>
 {% endblock %}
 {% block scripts %}<script>
-(function(){var who=document.getElementById('who'),mon=document.getElementById('cmonth'),box=document.getElementById('rows'),t,seq=0,ctl;
+(function(){var who=document.getElementById('who'),mon=document.getElementById('cmonth'),box=document.getElementById('rows'),lab=document.getElementById('mlabel'),t,seq=0,ctl,KEY='collectfees.';
+function mem(k,v){try{if(v===undefined)return sessionStorage.getItem(KEY+k);sessionStorage.setItem(KEY+k,v);}catch(e){return null;}}
 function load(){var n=++seq,q=who.value.trim(),url='{% url "panel_collect" %}?partial=1&who='+encodeURIComponent(q)+'&cmonth='+encodeURIComponent(mon.value);
+  mem('who',who.value);mem('month',mon.value);
   if(ctl)ctl.abort();ctl=new AbortController();
   fetch(url,{signal:ctl.signal,headers:{'X-Requested-With':'fetch'}}).then(function(r){return r.text()}).then(function(h){if(n===seq)box.innerHTML=h;
     history.replaceState(null,'','?who='+encodeURIComponent(q)+'&cmonth='+encodeURIComponent(mon.value));}).catch(function(){});}
 who.addEventListener('input',function(){clearTimeout(t);t=setTimeout(load,180)});
-mon.addEventListener('change',function(){document.getElementById('mlabel').textContent=mon.value;load()});
+mon.addEventListener('change',function(){lab.textContent=mon.value;load()});
+/* Coming back (sidebar, receipt, breadcrumb, back button): the address has no search, so restore the last one and its rows. */
+var fromUrl=new URLSearchParams(location.search);
+if(!fromUrl.has('who')&&!who.value){var w=mem('who'),m=mem('month');if(m&&!fromUrl.has('cmonth'))mon.value=m;if(w){who.value=w;lab.textContent=mon.value;}if(w||m)load();}
+else{mem('who',who.value);mem('month',mon.value);}
+window.addEventListener('pageshow',function(e){if(e.persisted)load();});   // back/forward cache: refresh the rows
 })();
 </script>{% endblock %}

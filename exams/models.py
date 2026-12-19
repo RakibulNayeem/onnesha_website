@@ -406,6 +406,9 @@ class BatchFee(models.Model):
     offer_fee = models.PositiveIntegerField("offer fee (৳)", null=True, blank=True)
     offer_on = models.BooleanField("offer running", default=False)
     offer_ends = models.DateField("offer ends on", null=True, blank=True, help_text="Optional. After this day the regular fee applies.")
+    admission_on = models.BooleanField("one-time admission fee", default=False,
+                                       help_text="Tick if this batch also has a one-time admission fee.")
+    admission_fee = models.PositiveIntegerField("admission fee (৳)", null=True, blank=True)
     running = models.BooleanField("running offline", default=True)
     note = models.CharField(max_length=200, blank=True)
 

@@ -1,28 +1,48 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+{% load static %}<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
 <title>Receipt {{ no }} · {{ name }}</title>
+<link rel="icon" type="image/png" href="{% static 'img/logo-new/favicon-c-64.png' %}">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-*{box-sizing:border-box}body{margin:0;background:#eef2f4;font:15px/1.5 "Noto Sans Bengali",Inter,system-ui,sans-serif;color:#14232b}
+*{box-sizing:border-box}body{margin:0;background:#eef2f4;font:15px/1.5 Inter,"Noto Sans Bengali",system-ui,sans-serif;color:#14232b}
 .bar{max-width:720px;margin:1rem auto 0;padding:0 1rem;display:flex;gap:.6rem;flex-wrap:wrap}
-.bar a,.bar button{font:inherit;font-weight:600;padding:.5rem 1rem;border-radius:9px;border:1px solid #c9d3d8;background:#fff;color:#14232b;text-decoration:none;cursor:pointer}.bar .pri{background:#0b5563;color:#fff;border-color:#0b5563}
+.bar a,.bar button{font:inherit;font-weight:600;padding:.5rem 1rem;border-radius:9px;border:1px solid #c9d3d8;background:#fff;color:#14232b;text-decoration:none;cursor:pointer}.bar .pri{background:#0b5563;color:#fff;border-color:#0b5563}.bar button:disabled{opacity:.6;cursor:wait}
 .rc{max-width:720px;margin:1rem auto;background:#fff;border:1px solid #d6dee2;border-radius:14px;padding:2rem 2.2rem;position:relative;overflow:hidden}
-.hd{display:flex;justify-content:space-between;gap:1rem;border-bottom:2px solid #0b5563;padding-bottom:1rem}
-.hd h1{margin:0;font-size:1.5rem;color:#0b5563}.hd small{color:#5b6b73}.no{text-align:right}.no b{font-size:1.15rem;display:block}
+.hd{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;border-bottom:2px solid #0b5563;padding-bottom:.9rem}
+.brand{display:flex;gap:.8rem;align-items:center}.brand img{width:58px;height:58px;border-radius:12px;object-fit:contain}
+.brand h1{margin:0;font-size:1.55rem;line-height:1.15;color:#0b5563}.brand h1 span{font-weight:600;color:#5b6b73;font-size:1.05rem;margin-left:.25rem}.brand small{color:#5b6b73;display:block;margin-top:.1rem}
+.no{text-align:right}.no b{font-size:1.15rem;display:block}.no small{color:#5b6b73}.no .kind{display:inline-block;margin-top:.3rem;background:#e6f2f4;color:#0b5563;font-weight:700;font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;padding:.15rem .6rem;border-radius:99px}
+.org{margin:.7rem 0 0;color:#46565e;font-size:.86rem;display:flex;flex-wrap:wrap;gap:.2rem 1.2rem}
 dl{display:grid;grid-template-columns:150px 1fr;gap:.55rem 1rem;margin:1.3rem 0}dt{color:#5b6b73;font-weight:600}dd{margin:0;font-weight:600}
 .amt{border:2px solid #0b5563;border-radius:12px;padding:1rem 1.2rem;display:flex;justify-content:space-between;align-items:center;margin:1rem 0}.amt b{font-size:2rem;color:#0b5563}
 table{width:100%;border-collapse:collapse;margin-top:.4rem}td{padding:.4rem 0;border-bottom:1px solid #e3e8ec}td:last-child{text-align:right;font-weight:600}
 .sig{display:flex;justify-content:space-between;margin-top:3rem;color:#5b6b73;font-size:.85rem}.sig span{border-top:1px solid #8a979d;padding-top:.3rem;min-width:170px;text-align:center}
 .void{position:absolute;inset:0;display:grid;place-items:center;font-size:6rem;font-weight:900;color:rgba(200,30,30,.22);transform:rotate(-20deg);pointer-events:none}
-.foot{margin-top:1.5rem;font-size:.8rem;color:#5b6b73;text-align:center}
+.foot{margin-top:1.5rem;padding-top:.8rem;border-top:1px solid #e3e8ec;font-size:.8rem;color:#5b6b73;text-align:center}.foot b{color:#14232b}
 @media print{body{background:#fff}.bar{display:none}.rc{border:0;margin:0;max-width:none;padding:0}}
 </style></head><body>
-{% if not download %}<div class="bar"><button class="pri" onclick="window.print()">Print / Save as PDF</button><a href="?download=1">Download</a><a href="{{ back }}">← Back to fees</a></div>{% endif %}
-<main class="rc">{% if p.voided %}<div class="void">VOID</div>{% endif %}
-  <div class="hd"><div><h1>Onnesha</h1><small>Fee receipt · {% if admission %}admission fee{% else %}monthly class fee{% endif %}</small></div><div class="no"><b>{{ no }}</b><small>{{ p.paid_on|date:"j F Y" }}</small></div></div>
+<div class="bar"><button class="pri" onclick="window.print()">Print</button><button id="dl" type="button">Download PDF</button><a href="{{ back }}">← Back to fees</a></div>
+<main class="rc" id="receipt">{% if p.voided %}<div class="void">VOID</div>{% endif %}
+  <div class="hd"><div class="brand"><img src="{% static 'img/logo-new/mark-c-512.png' %}" alt="Onnesha logo"><div><h1>অন্বেষা<span>Onnesha</span></h1><small>{{ org.tagline }}</small></div></div>
+    <div class="no"><b>{{ no }}</b><small>{{ p.paid_on|date:"j F Y" }}</small><span class="kind">{% if admission %}Admission fee{% else %}Monthly fee{% endif %} receipt</span></div></div>
+  <div class="org"><span>{{ org.address }}</span><span>{% for ph in org.phones %}{{ ph }}{% if not forloop.last %} · {% endif %}{% endfor %}</span></div>
   <dl><dt>Student</dt><dd>{{ name }}</dd><dt>Username</dt><dd>{{ u.username }}</dd>{% if batch %}<dt>Class</dt><dd>{{ batch }}</dd>{% endif %}{% if u.profile.phone %}<dt>Phone</dt><dd>{{ u.profile.phone }}</dd>{% endif %}
     <dt>Fee for</dt><dd>{% if admission %}Admission fee (one-time){% else %}{{ p.month|date:"F Y" }}{% endif %}</dd><dt>Method</dt><dd>{{ p.get_method_display }}{% if p.reference %} · Txn {{ p.reference }}{% endif %}</dd></dl>
   <div class="amt"><span>Amount received</span><b>৳{{ p.amount }}</b></div>
   <table><tr><td>{% if admission %}Admission fee{% else %}Monthly fee{% endif %}</td><td>৳{{ fee }}</td></tr><tr><td>Total paid{% if not admission %} for {{ p.month|date:"F Y" }}{% endif %}</td><td>৳{{ month_paid }}</td></tr><tr><td>Balance{% if not admission %} for the month{% endif %}</td><td>৳{{ left }}</td></tr></table>
   {% if p.note %}<p><b>Note:</b> {{ p.note }}</p>{% endif %}
   <div class="sig"><span>Received by {{ p.recorded_by.username|default:"—" }}</span><span>Guardian / student</span></div>
-  <p class="foot">Thank you. Please keep this receipt.</p>
-</main>{% if autoprint %}<script>window.addEventListener('load',function(){setTimeout(function(){window.print()},250)})</script>{% endif %}</body></html>
+  <p class="foot"><b>Thank you.</b> Please keep this receipt. · {{ org.address }} · {% for ph in org.phones %}{{ ph }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+</main>
+<script src="{% static 'js/html2pdf.bundle.min.js' %}"></script>
+<script>
+document.getElementById('dl').addEventListener('click',function(){
+  var b=this,t=b.textContent; b.disabled=true; b.textContent='Preparing PDF…';
+  var done=function(){b.disabled=false;b.textContent=t;};
+  var go=function(){html2pdf().set({margin:[10,10,10,10],filename:'receipt-{{ no }}.pdf',image:{type:'jpeg',quality:.98},
+    html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff'},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}})
+    .from(document.getElementById('receipt')).save().then(done).catch(function(){done();alert('Could not make the PDF. Use Print and choose Save as PDF.');});};
+  (document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(go);
+});
+{% if autoprint %}window.addEventListener('load',function(){setTimeout(function(){window.print()},250)});{% endif %}
+</script>
+</body></html>

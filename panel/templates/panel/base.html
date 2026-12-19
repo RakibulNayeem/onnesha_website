@@ -41,9 +41,18 @@
     <button type="button" class="ptheme" data-theme-toggle title="Day / night"><i class="bi bi-moon-stars"></i> Theme</button>
   </div>
 </aside>
+<script>/* Keep the sidebar where it was between pages (it scrolls on its own), and make sure the current item is in view. */
+(function(){var sb=document.querySelector('.psb'),K='panel.sidebarScroll';if(!sb)return;
+ try{var y=sessionStorage.getItem(K);if(y!==null)sb.scrollTop=+y;}catch(e){}
+ var on=sb.querySelector('nav a.on');
+ if(on){var r=on.getBoundingClientRect(),b=sb.getBoundingClientRect();if(r.top<b.top||r.bottom>b.bottom)on.scrollIntoView({block:'center'});}
+ function save(){try{sessionStorage.setItem(K,sb.scrollTop);}catch(e){}}
+ sb.addEventListener('scroll',save,{passive:true});addEventListener('pagehide',save);})();
+</script>
 <main class="pmain">
   {% if messages %}<div class="pmsgs">{% for m in messages %}<div class="pmsg {{ m.tags }}"><span>{{ m }}</span><button onclick="this.parentNode.remove()" aria-label="Dismiss">×</button></div>{% endfor %}</div>{% endif %}
   {% block body %}{% endblock %}
 </main>
+<script>document.addEventListener('wheel',function(e){var a=document.activeElement;if(a&&a.type==='number')a.blur();},{passive:true});</script>
 {% block scripts %}{% endblock %}
 </body></html>

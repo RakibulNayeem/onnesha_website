@@ -210,7 +210,7 @@ class AssessmentForm(forms.ModelForm):
 class BatchFeeForm(forms.ModelForm):
     class Meta:
         model = BatchFee
-        fields = ["level", "batch_year", "monthly_fee", "offer_fee", "offer_on", "offer_ends", "running", "note"]
+        fields = ["level", "batch_year", "monthly_fee", "offer_fee", "offer_on", "offer_ends", "admission_on", "admission_fee", "running", "note"]
         widgets = {"offer_ends": forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"})}
 
     def clean(self):
@@ -220,6 +220,11 @@ class BatchFeeForm(forms.ModelForm):
                 self.add_error("offer_fee", "Enter the offer fee, or untick the offer.")
             elif d.get("monthly_fee") is not None and d["offer_fee"] >= d["monthly_fee"]:
                 self.add_error("offer_fee", "The offer fee must be lower than the regular fee.")
+        if d.get("admission_on"):
+            if not d.get("admission_fee"):
+                self.add_error("admission_fee", "Enter the admission fee, or untick the option.")
+        else:
+            d["admission_fee"] = None
         return d
 
 
@@ -256,7 +261,8 @@ class AdmitStudentForm(forms.Form):
     admitted_on = forms.DateField(label="Admission date", widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"))
     one_time = forms.BooleanField(label="One-time admission fee (no monthly fees)", required=False,
                                   help_text="Tick this if the student pays a single admission fee instead of paying every month.")
-    admission_fee = forms.IntegerField(label="Admission fee (৳)", required=False, min_value=1)
+    admission_fee = forms.IntegerField(label="Admission fee (৳)", required=False, min_value=1,
+                                       help_text="Leave empty to use the batch's admission fee from Pricing.")
     monthly_fee = forms.IntegerField(label="Monthly fee (৳)", required=False, min_value=1,
                                      help_text="Leave empty to use the batch fee from Pricing. Fill it in for a waiver or a special fee.")
     username = forms.CharField(label="Username", max_length=150, required=False,
@@ -266,8 +272,12 @@ class AdmitStudentForm(forms.Form):
     def clean(self):
         d = super().clean()
         if d.get("one_time"):
-            if not d.get("admission_fee"):
-                self.add_error("admission_fee", "Enter the admission fee, or untick the one-time option.")
+            if not d.get("admission_fee"):               # blank: use the batch's own admission fee, if it has one
+                bf = BatchFee.objects.filter(level=d.get("level"), batch_year=d.get("batch_year"), admission_on=True).first()
+                if bf and bf.admission_fee:
+                    d["admission_fee"] = bf.admission_fee
+                else:
+                    self.add_error("admission_fee", "Enter the admission fee. This batch has none set on the Pricing page.")
             d["monthly_fee"] = None          # a one-time student is left out of the monthly system
         return d
 

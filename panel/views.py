@@ -457,7 +457,8 @@ def admit_student(request):
         return render(request, "panel/admitted.html", {"nav": nav(request), "section": "students", "s": u, "name": _name(u), "password": password,
                                                         "batch": batch_of(u), "fee": fee, "one_time": d["one_time"], "from_batch": bool(fee and not d["one_time"] and not d["monthly_fee"]),
                                                         "month": fees.first_of(d["admitted_on"])})
-    return render(request, "panel/admit_form.html", {"nav": nav(request), "section": "students", "form": form})
+    adm = {f"{b.level}-{b.batch_year}": b.admission_fee for b in BatchFee.objects.filter(admission_on=True, admission_fee__gt=0)}
+    return render(request, "panel/admit_form.html", {"nav": nav(request), "section": "students", "form": form, "batch_admission": adm})
 
 
 @panel_view(roles.can_manage_users)
@@ -684,9 +685,12 @@ def fee_dues(request):
         "batch": batch, "batches": _batches(), "totals": totals, "left": totals["fee"] - totals["paid"], "labels": {**fees.LABELS, "nofee": "No fee set"}})
 
 
+ORG = {"tagline": "একাডেমিক এন্ড এডমিশন কেয়ার", "address": "টাউন কলোনী চারমাথা, শেরপুর, বগুড়া", "phones": ["01774-517825", "01571-346877"]}
+
+
 @panel_view(roles.can_manage_users)
 def fee_receipt(request, pk):
-    """A payment receipt to print (the browser can save it as PDF) or, with ?download=1, to download."""
+    """A payment receipt with the Onnesha header. The page prints it or saves it as a PDF; ?print=1 opens the print dialog."""
     pay = get_object_or_404(FeePayment.objects.select_related("user", "user__profile", "recorded_by"), pk=pk)
     u = pay.user
     account = FeeAccount.objects.filter(user=u).first()
@@ -696,9 +700,7 @@ def fee_receipt(request, pk):
     resp = render(request, "panel/receipt.html", {"p": pay, "u": u, "name": _name(u), "batch": batch_of(u), "no": f"R{pay.pk:05d}",
                                                     "admission": admission, "fee": fee, "month_paid": month_paid, "left": max(fee - month_paid, 0),
                                                     "back": reverse("panel_collect") + f"?cmonth={pay.month:%Y-%m}",
-                                                    "download": request.GET.get("download") == "1", "autoprint": request.GET.get("print") == "1"})
-    if request.GET.get("download") == "1":
-        resp["Content-Disposition"] = f'attachment; filename="receipt-R{pay.pk:05d}.html"'
+                                                    "org": ORG, "autoprint": request.GET.get("print") == "1"})
     return resp
 
 

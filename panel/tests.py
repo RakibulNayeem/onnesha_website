@@ -238,7 +238,8 @@ class FeeDesk(PanelBase):
         self.assertEqual(self.student.fee_account.monthly_fee, 800)
         rec = self.client.get(reverse("panel_receipt", args=[pay.pk]))
         self.assertContains(rec, f"R{pay.pk:05d}")
-        self.assertIn("attachment", self.client.get(reverse("panel_receipt", args=[pay.pk]) + "?download=1")["Content-Disposition"])
+        for bit in ("Onnesha logo", "একাডেমিক এন্ড এডমিশন কেয়ার", "01774-517825", "html2pdf.bundle.min.js", "Download PDF"):
+            self.assertContains(rec, bit)
 
     def test_missing_fee_collects_nothing_and_receipts_are_admin_only(self):
         from exams.models import FeePayment
@@ -380,8 +381,8 @@ class AdmitStudent(PanelBase):
         page = self.client.get(url).content.decode()
         self.assertIn("left ৳2000", page)
         self.assertIn("Print receipt", page); self.assertIn(reverse("panel_receipt", args=[pay.pk]) + "?print=1", page)
-        self.assertContains(self.client.get(reverse("panel_receipt", args=[pay.pk]), {"print": 1}), "window.print()")
-        self.assertNotContains(self.client.get(reverse("panel_receipt", args=[pay.pk])), "window.print()</script>")
+        self.assertContains(self.client.get(reverse("panel_receipt", args=[pay.pk]), {"print": 1}), "setTimeout(function(){window.print()}")
+        self.assertNotContains(self.client.get(reverse("panel_receipt", args=[pay.pk])), "setTimeout(function(){window.print()}")
         row = self.client.get(reverse("panel_fees"), {"month": "2027-05"}).content.decode()
         self.assertIn("admission fee only", row)
 
@@ -451,3 +452,34 @@ class PaymentLog(PanelBase):
         for who in (self.teacher, self.student):
             self.client.force_login(who)
             self.assertEqual(self.client.get(reverse("panel_fee_log")).status_code, 403)
+
+
+class BatchAdmissionFee(PanelBase):
+    def batch(self, **over):
+        d = {"do": "batch", "level": "ssc", "batch_year": 2029, "monthly_fee": 1000, "running": "on"}
+        d.update(over)
+        return self.client.post(reverse("panel_pricing"), d)
+
+    def test_tickbox_adds_an_optional_admission_fee(self):
+        from exams.models import BatchFee
+        self.client.force_login(self.adm)
+        self.batch(admission_on="on")                                   # ticked with no amount: refused
+        self.assertFalse(BatchFee.objects.exists())
+        self.batch(admission_on="on", admission_fee=3000)
+        b = BatchFee.objects.get()
+        self.assertEqual((b.admission_on, b.admission_fee), (True, 3000))
+        self.assertIn("one-time", self.client.get(reverse("panel_pricing"), {"tab": "batches"}).content.decode())
+        self.batch(admission_fee=3000, id=b.pk)                          # unticked: the amount is dropped
+        b.refresh_from_db(); self.assertEqual((b.admission_on, b.admission_fee), (False, None))
+
+    def test_admitting_uses_the_batch_admission_fee_when_left_empty(self):
+        from exams.models import BatchFee
+        self.client.force_login(self.adm)
+        d = {"first_name": "Nila", "phone": "01711111111", "level": "ssc", "batch_year": 2029, "admitted_on": "2026-12-20", "one_time": "on"}
+        no_fee = self.client.post(reverse("panel_admit"), d)             # this batch has no admission fee yet
+        self.assertContains(no_fee, "has none set")
+        BatchFee.objects.create(level="ssc", batch_year=2029, monthly_fee=1000, admission_on=True, admission_fee=3000)
+        self.client.post(reverse("panel_admit"), d)
+        a = User.objects.get(username="01711111111").fee_account
+        self.assertEqual((a.kind, a.one_time_fee), ("onetime", 3000))
+        self.assertContains(self.client.get(reverse("panel_admit")), "batch-adm")
