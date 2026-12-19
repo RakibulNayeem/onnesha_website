@@ -48,14 +48,26 @@ def status(fee, paid, month, today=None):
     return PARTIAL if paid else DUE
 
 
+def admission_paid(user):
+    return user.fee_payments.filter(voided=False, purpose="admission").aggregate(s=Sum("amount"))["s"] or 0
+
+
+def one_time_status(fee, paid):
+    return PAID if paid >= fee else (PARTIAL if paid else DUE)
+
+
 def paid_by_month(user):
-    rows = user.fee_payments.filter(voided=False).values("month").annotate(s=Sum("amount"))
+    rows = user.fee_payments.filter(voided=False, purpose="monthly").values("month").annotate(s=Sum("amount"))
     return {r["month"]: r["s"] for r in rows}
 
 
 def ledger(account, user):
     """Month-by-month rows (newest first) from the first charged month to this month."""
     today = timezone.localdate()
+    if account.kind == account.ONE_TIME:
+        paid = admission_paid(user)
+        return [{"month": account.start_month, "fee": account.one_time_fee, "paid": paid, "left": max(account.one_time_fee - paid, 0),
+                 "status": one_time_status(account.one_time_fee, paid), "label": "Admission fee (one-time)"}]
     paid = paid_by_month(user)
     rows = []
     for m in months(account.start_month, first_of(today)):

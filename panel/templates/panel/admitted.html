@@ -1,0 +1,9 @@
+{% extends "panel/base.html" %}{% block title %}Student admitted{% endblock %}
+{% block body %}
+<header class="phead"><div><h1>{{ name }} is admitted</h1><p class="muted">{{ batch }} · ID {{ s.pk }}</p></div></header>
+<div class="pcard narrow"><h2>Sign-in details</h2>
+  <p class="muted">Give these to the student now. The password is shown only on this page; if it is lost, set a new one for them in Users &amp; roles.</p>
+  <dl class="pprof"><div><dt>Username</dt><dd>{{ s.username }}</dd></div><div><dt>Temporary password</dt><dd style="font-size:1.4rem;letter-spacing:.06em;font-family:ui-monospace,monospace">{{ password }}</dd></div></dl>
+  <p style="margin-top:1rem">{% if one_time %}One-time admission fee <b>৳{{ fee }}</b>. This student is not charged monthly fees.{% elif fee %}Monthly fee set to <b>৳{{ fee }}</b>{% if from_batch %} from the batch fee{% endif %}, charged from {{ month|date:"F Y" }}.{% else %}<b>No monthly fee yet</b>: there is no batch fee for this class. Set one on the Pricing page, or enter it when you collect the first fee.{% endif %}</p>
+  <div class="pbtns"><a class="btn pri" href="{% url 'panel_collect_student' s.pk %}?cmonth={{ month|date:'Y-m' }}">{% if one_time %}Collect the admission fee{% else %}Collect a fee now{% endif %}</a><a class="btn" href="{% url 'panel_student' s.pk %}">Open profile</a><a class="btn flat" href="{% url 'panel_admit' %}">Admit another</a></div></div>
+{% endblock %}

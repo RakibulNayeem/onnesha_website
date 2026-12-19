@@ -172,7 +172,7 @@ class FeesAndMarks(PanelBase):
         self.test = Assessment.objects.create(name="Monthly 1", total=50, level="ssc", batch_year=2029)
 
     def test_only_admins_reach_fees_and_marks(self):
-        urls = [reverse("panel_fees"), reverse("panel_collect"), reverse("panel_student", args=[self.student.pk]), reverse("panel_assessments"),
+        urls = [reverse("panel_fees"), reverse("panel_collect"), reverse("panel_collect_student", args=[self.student.pk]), reverse("panel_admit"), reverse("panel_student", args=[self.student.pk]), reverse("panel_assessments"),
                 reverse("panel_marks", args=[self.test.pk])]
         for who in (self.teacher, self.mod, self.student):
             self.client.force_login(who)
@@ -226,9 +226,11 @@ class FeeDesk(PanelBase):
         self.assertIn("s1", bare); self.assertIn("SSC 29", bare)           # Class fees lists every student
         self.assertNotIn("s1", self.client.get(reverse("panel_collect")).content.decode().split('id="rows"')[1])   # the desk lists nobody until you type
         desk = self.client.get(reverse("panel_collect"), {"who": str(self.student.pk), "partial": 1}).content.decode()
-        self.assertIn("Collect</button>", desk); self.assertIn("SSC 29", desk); self.assertNotIn("<html", desk)
+        self.assertIn("SSC 29", desk); self.assertNotIn("<html", desk); self.assertNotIn("<button", desk)   # rows are links, with no form
+        self.assertIn(reverse("panel_collect_student", args=[self.student.pk]), desk)
+        self.assertContains(self.client.get(reverse("panel_collect_student", args=[self.student.pk])), "Save &amp; open receipt")
         self.assertRedirects(self.client.get(reverse("panel_fees"), {"tab": "collect", "who": "s1"}), reverse("panel_collect") + "?tab=collect&who=s1", fetch_redirect_response=False)
-        r = self.client.post(reverse("panel_collect"), {"do": "collect", "id": self.student.pk, "month": "2026-12", "fee": 800, "amount": 800, "method": "cash"})
+        r = self.client.post(reverse("panel_collect_student", args=[self.student.pk]), {"do": "collect", "month": "2026-12", "fee": 800, "amount": 800, "method": "cash"})
         pay = FeePayment.objects.get()
         self.assertRedirects(r, reverse("panel_receipt", args=[pay.pk]), fetch_redirect_response=False)
         self.assertEqual(self.student.fee_account.monthly_fee, 800)
@@ -239,7 +241,7 @@ class FeeDesk(PanelBase):
     def test_missing_fee_collects_nothing_and_receipts_are_admin_only(self):
         from exams.models import FeePayment
         self.client.force_login(self.adm)
-        self.client.post(reverse("panel_collect"), {"do": "collect", "id": self.student.pk, "month": "2026-12", "amount": 500})
+        self.client.post(reverse("panel_collect_student", args=[self.student.pk]), {"do": "collect", "month": "2026-12", "amount": 500})
         self.assertFalse(FeePayment.objects.exists())
         pay = FeePayment.objects.create(user=self.student, month="2026-12-01", amount=5)
         for who in (self.teacher, self.student):
@@ -311,5 +313,69 @@ class BatchFees(PanelBase):
         Profile.objects.update_or_create(user=self.student, defaults={"level": "ssc", "batch_year": 2029})
         self.client.force_login(self.adm)
         self.save_batch()
-        desk = self.client.get(reverse("panel_collect"), {"who": self.student.pk}).content.decode()
+        desk = self.client.get(reverse("panel_collect_student", args=[self.student.pk])).content.decode()
         self.assertIn('value="800"', desk)
+
+
+class AdmitStudent(PanelBase):
+    def data(self, **over):
+        d = {"first_name": "Nila", "last_name": "Akter", "phone": "01711111111", "level": "ssc", "batch_year": 2029, "admitted_on": "2026-12-20",
+             "guardian_name": "Rahim", "guardian_phone": "01822222222", "institution": "Dhaka College", "username": "", "email": ""}
+        d.update(over)
+        return d
+
+    def test_admitting_creates_account_profile_and_batch_fee(self):
+        from exams.models import BatchFee
+        from datetime import date
+        BatchFee.objects.create(level="ssc", batch_year=2029, monthly_fee=1000, offer_fee=800, offer_on=True)
+        self.client.force_login(self.adm)
+        r = self.client.post(reverse("panel_admit"), self.data())
+        self.assertEqual(r.status_code, 200)
+        u = User.objects.get(username="01711111111")              # username defaults to the phone number
+        self.assertFalse(u.is_staff or u.is_superuser or u.groups.exists())
+        self.assertEqual((u.profile.level, u.profile.batch_year, u.profile.guardian_phone, u.profile.admitted_on), ("ssc", 2029, "01822222222", date(2026, 12, 20)))
+        self.assertEqual((u.fee_account.monthly_fee, u.fee_account.start_month), (800, date(2026, 12, 1)))
+        pw = r.context["password"]
+        self.assertContains(r, pw)
+        self.client.logout()
+        self.assertTrue(self.client.login(username="01711111111", password=pw))     # they can sign in with it
+
+    def test_own_fee_overrides_and_no_batch_fee_means_none_yet(self):
+        self.client.force_login(self.adm)
+        self.client.post(reverse("panel_admit"), self.data(monthly_fee=600))
+        self.assertEqual(User.objects.get(username="01711111111").fee_account.monthly_fee, 600)
+        self.client.post(reverse("panel_admit"), self.data(phone="01733333333"))
+        self.assertFalse(hasattr(User.objects.get(username="01733333333"), "fee_account"))
+
+    def test_taken_username_is_refused_and_only_admins_may_admit(self):
+        self.client.force_login(self.adm)
+        bad = self.client.post(reverse("panel_admit"), self.data(username="S1"))
+        self.assertEqual(bad.status_code, 200); self.assertContains(bad, "already taken")
+        n = User.objects.count()
+        for who in (self.teacher, self.student):
+            self.client.force_login(who)
+            self.assertEqual(self.client.post(reverse("panel_admit"), self.data()).status_code, 403)
+        self.assertEqual(User.objects.count(), n)
+
+    def test_one_time_admission_fee_skips_monthly_fees(self):
+        from exams.models import BatchFee, FeeAccount
+        BatchFee.objects.create(level="ssc", batch_year=2029, monthly_fee=1000)
+        self.client.force_login(self.adm)
+        r = self.client.post(reverse("panel_admit"), self.data(one_time="on", admission_fee=3000, monthly_fee=700))
+        u = User.objects.get(username="01711111111")
+        a = u.fee_account
+        self.assertEqual((a.kind, a.one_time_fee, a.monthly_fee), (FeeAccount.ONE_TIME, 3000, 0))   # the batch/monthly fee is ignored
+        self.assertContains(r, "not charged monthly fees")
+        # a one-time student must give an amount
+        bad = self.client.post(reverse("panel_admit"), self.data(one_time="on", phone="01744444444"))
+        self.assertContains(bad, "Enter the admission fee")
+        # collecting records an admission payment, ignores the month, and is not a monthly due
+        url = reverse("panel_collect_student", args=[u.pk])
+        rec = self.client.post(url, {"do": "collect", "month": "2027-05", "amount": 1000, "method": "cash"})
+        pay = u.fee_payments.get()
+        self.assertEqual((pay.purpose, str(pay.month)), ("admission", "2026-12-01"))
+        self.assertContains(self.client.get(reverse("panel_receipt", args=[pay.pk])), "Admission fee (one-time)")
+        page = self.client.get(url).content.decode()
+        self.assertIn("left ৳2000", page)
+        row = self.client.get(reverse("panel_fees"), {"month": "2027-05"}).content.decode()
+        self.assertIn("admission fee only", row)

@@ -1,14 +1,7 @@
-{% for c in cards %}<form method="post" action="{% url 'panel_collect' %}?who={{ who|urlencode }}&cmonth={{ cmonth|date:'Y-m' }}" class="pcrow">{% csrf_token %}
-  <input type="hidden" name="do" value="collect"><input type="hidden" name="id" value="{{ c.u.pk }}"><input type="hidden" name="month" value="{{ cmonth|date:'Y-m' }}">
-  <div class="pc-who"><a href="{% url 'panel_student' c.u.pk %}"><b>{{ c.name }}</b></a>
+{% for c in cards %}<a class="pcrow" href="{% url 'panel_collect_student' c.u.pk %}?cmonth={{ cmonth|date:'Y-m' }}">
+  <div class="pc-who"><b>{{ c.name }}</b>
     <small>ID {{ c.u.pk }} · {{ c.batch|default:"No class set" }}{% if c.prof.phone %} · {{ c.prof.phone }}{% endif %}{% if c.prof.institution %} · {{ c.prof.institution }}{% endif %}</small></div>
   <div class="pc-st"><span class="pst {% if c.status == 'paid' %}approved{% elif c.status == 'overdue' %}off{% elif c.status == 'partial' %}draft{% endif %}">{% if c.status == 'nofee' %}No fee set{% else %}{{ c.status|capfirst }}{% endif %}</span>
-    <small>{% if c.charged %}{{ cmonth|date:"M Y" }}: paid ৳{{ c.paid }}, left ৳{{ c.left }}{% elif c.fee %}Fee ৳{{ c.fee }}{% endif %}{% if c.owed %} · total unpaid ৳{{ c.owed }}{% endif %}</small></div>
-  <div class="pc-in">
-    {% if not c.fee %}<label>Monthly fee ৳<input type="number" name="fee" min="1" required value="{{ c.batch_fee.effective_fee|default:'' }}"></label>{% endif %}
-    <label>Received ৳<input type="number" name="amount" min="1" required value="{% if c.left %}{{ c.left }}{% endif %}"></label>
-    <label>Method<select name="method">{% for k, l in methods %}<option value="{{ k }}">{{ l }}</option>{% endfor %}</select></label>
-    <label>Receipt / txn no.<input type="text" name="reference" maxlength="40"></label>
-    <button class="btn pri">Collect</button></div>
-</form>
-{% empty %}{% if who %}<p class="muted" style="padding:.4rem 0">No student found for “{{ who }}”.</p>{% else %}<p class="muted" style="padding:.4rem 0">Start typing a name, ID or phone number. Matching students appear here.</p>{% endif %}{% endfor %}
+    <small>{% if c.one_time %}Admission fee ৳{{ c.fee }}: paid ৳{{ c.paid }}, left ৳{{ c.left }}{% elif c.charged %}{{ cmonth|date:"M Y" }}: paid ৳{{ c.paid }}, left ৳{{ c.left }}{% elif c.fee %}Fee ৳{{ c.fee }}{% endif %}{% if c.owed and not c.one_time %} · total unpaid ৳{{ c.owed }}{% endif %}</small></div>
+  <i class="bi bi-chevron-right pc-go" aria-hidden="true"></i></a>
+{% empty %}{% if who %}<p class="muted" style="padding:.4rem 0">No student found for “{{ who }}”.</p>{% else %}<p class="muted" style="padding:.4rem 0">Start typing a name, ID or phone number. Matching students appear here. Open one to collect a fee.</p>{% endif %}{% endfor %}

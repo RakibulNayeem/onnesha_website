@@ -1,0 +1,31 @@
+{% extends "panel/base.html" %}{% block title %}Collect fee · {{ c.name }}{% endblock %}
+{% block body %}
+<header class="phead"><div><div class="crumbs"><a href="{% url 'panel_collect' %}">Collect fees</a></div><h1>{{ c.name }}</h1>
+  <p class="muted">ID {{ c.u.pk }} · {{ c.batch|default:"No class set" }}{% if c.prof.phone %} · {{ c.prof.phone }}{% endif %}{% if c.prof.institution %} · {{ c.prof.institution }}{% endif %}</p></div>
+  <a class="btn" href="{% url 'panel_student' c.u.pk %}">Full profile</a></header>
+
+<div class="pplan">
+<div class="pcard narrow"><h2>Receive a fee</h2>
+  {% if c.one_time %}<p class="muted">One-time admission fee <b>৳{{ c.fee }}</b>: paid ৳{{ c.paid }}, left ৳{{ c.left }}. Not part of the monthly dues.</p>
+  {% else %}<form method="get" class="pfind" style="margin-bottom:.8rem"><label>For month<input type="month" name="cmonth" value="{{ cmonth|date:'Y-m' }}" onchange="this.form.submit()"></label></form>
+  <p class="muted">{% if c.charged %}{{ cmonth|date:"F Y" }}: fee ৳{{ c.fee }}, paid ৳{{ c.paid }}, <b>left ৳{{ c.left }}</b>{% if c.owed %} · total unpaid ৳{{ c.owed }}{% endif %}.{% elif c.fee %}Fee ৳{{ c.fee }} starts after {{ cmonth|date:"F Y" }}.{% else %}No monthly fee is set for this student yet.{% endif %}</p>{% endif %}
+  <form method="post" class="pcollectform" style="background:none;padding:0" autocomplete="off">{% csrf_token %}
+    <input type="hidden" name="do" value="collect"><input type="hidden" name="month" value="{{ cmonth|date:'Y-m' }}">
+    {% if not c.fee %}<label>Monthly fee ৳<input type="number" name="fee" min="1" required value="{{ c.batch_fee.effective_fee|default:'' }}"></label>
+      {% if c.batch_fee %}<small class="muted">Batch fee for {{ c.batch }}{% if c.batch_fee.offer_active %} (offer, regular ৳{{ c.batch_fee.monthly_fee }}){% endif %}.</small>{% endif %}{% endif %}
+    <div class="prow2"><label>Amount received ৳<input type="number" name="amount" min="1" required value="{% if c.left %}{{ c.left }}{% endif %}" autofocus></label>
+      <label>Payment date<input type="date" name="paid_on" value="{{ today|date:'Y-m-d' }}"></label></div>
+    <div class="prow2"><label>Method<select name="method">{% for k, l in methods %}<option value="{{ k }}">{{ l }}</option>{% endfor %}</select></label>
+      <label>Receipt / txn no.<input type="text" name="reference" maxlength="40"></label></div>
+    <label>Note<input type="text" name="note" maxlength="200"></label>
+    <button class="btn pri">Save &amp; open receipt</button></form></div>
+
+<div class="pcard"><h2>Fee status</h2>
+  {% if ledger %}<table class="ptable"><thead><tr><th>{% if c.one_time %}Fee{% else %}Month{% endif %}</th><th>Fee</th><th>Paid</th><th>Left</th><th>Status</th></tr></thead><tbody>
+  {% for r in ledger %}<tr><td>{% if r.label %}{{ r.label }}{% else %}{{ r.month|date:"M Y" }}{% endif %}</td><td>৳{{ r.fee }}</td><td>৳{{ r.paid }}</td><td>৳{{ r.left }}</td>
+    <td><span class="pst {% if r.status == 'paid' %}approved{% elif r.status == 'overdue' %}off{% elif r.status == 'partial' %}draft{% endif %}">{{ r.status|capfirst }}</span></td></tr>{% endfor %}</tbody></table>
+  {% else %}<p class="muted">No fee set yet. It is set when you receive the first payment.</p>{% endif %}
+  {% if history %}<h2 style="margin-top:1.2rem">Recent payments</h2><table class="ptable"><tbody>
+  {% for p in history %}<tr {% if p.voided %}style="opacity:.55;text-decoration:line-through"{% endif %}><td>{% if p.purpose == 'admission' %}Admission{% else %}{{ p.month|date:"M Y" }}{% endif %}</td><td>৳{{ p.amount }}</td><td>{{ p.paid_on|date:"j M Y" }}<small>{{ p.get_method_display }}{% if p.reference %} · {{ p.reference }}{% endif %}</small></td><td class="r"><a class="btn sm flat" href="{% url 'panel_receipt' p.pk %}">Receipt</a></td></tr>{% endfor %}</tbody></table>{% endif %}</div>
+</div>
+{% endblock %}

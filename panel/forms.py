@@ -3,7 +3,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
 
 from exams import roles
-from exams.models import Assessment, BatchFee, Chapter, FeeAccount, FeePayment, PremiumPlan, Question, Source, Subject, Track
+from exams.models import Assessment, BatchFee, Profile, Chapter, FeeAccount, FeePayment, PremiumPlan, Question, Source, Subject, Track
 
 User = get_user_model()
 PARTS = range(1, 5)          # a creative question has up to four parts (ক খ গ ঘ)
@@ -149,7 +149,26 @@ class FeeAccountForm(forms.ModelForm):
 
     class Meta:
         model = FeeAccount
-        fields = ["monthly_fee", "start_month", "note"]
+        fields = ["kind", "monthly_fee", "one_time_fee", "start_month", "note"]
+        labels = {"kind": "Fee type"}
+
+    def __init__(self, *a, **kw):
+        super().__init__(*a, **kw)
+        self.fields["kind"].required = False
+        self.fields["one_time_fee"].required = False
+        self.fields["monthly_fee"].required = False
+
+    def clean(self):
+        d = super().clean()
+        d["kind"] = d.get("kind") or FeeAccount.MONTHLY
+        if d["kind"] == FeeAccount.ONE_TIME:
+            if not d.get("one_time_fee"):
+                self.add_error("one_time_fee", "Enter the admission fee.")
+            d["monthly_fee"] = 0
+        else:
+            d["one_time_fee"] = d.get("one_time_fee") or 0
+            d["monthly_fee"] = d.get("monthly_fee") or 0
+        return d
 
     def clean_start_month(self):
         return self.cleaned_data["start_month"].replace(day=1)
@@ -215,3 +234,54 @@ class BatchMonthForm(forms.Form):
         if d.get("regular") is not None and d.get("charged") is not None and d["charged"] > d["regular"]:
             self.add_error("charged", "The fee charged cannot be above the regular fee.")
         return d
+
+
+class AdmitStudentForm(forms.Form):
+    """Admit a student to an offline batch: an account to sign in with, a profile, and their monthly fee."""
+    first_name = forms.CharField(label="Name", max_length=150)
+    last_name = forms.CharField(label="Surname", max_length=150, required=False)
+    phone = forms.CharField(label="Student's phone", max_length=20)
+    level = forms.ChoiceField(label="Class", choices=[("", "Choose…")] + Profile.LEVELS)
+    batch_year = forms.IntegerField(label="Batch year (exam year)", min_value=2020, max_value=2050,
+                                    help_text="E.g. 2029 for SSC 29 (class 9), 2028 for SSC 28 (class 10) or HSC 28 (class 11).")
+    division = forms.ChoiceField(label="Group", required=False, choices=[("", "—")] + Profile.DIVISIONS)
+    institution = forms.CharField(label="School / college", max_length=120, required=False)
+    gender = forms.ChoiceField(label="Gender", required=False, choices=[("", "—"), ("m", "Boy"), ("f", "Girl"), ("o", "Other")])
+    birth_date = forms.DateField(label="Date of birth", required=False, widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"))
+    address = forms.CharField(label="Address", max_length=200, required=False)
+    guardian_name = forms.CharField(label="Guardian's name", max_length=120, required=False)
+    guardian_phone = forms.CharField(label="Guardian's phone", max_length=20, required=False)
+    admitted_on = forms.DateField(label="Admission date", widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"))
+    one_time = forms.BooleanField(label="One-time admission fee (no monthly fees)", required=False,
+                                  help_text="Tick this if the student pays a single admission fee instead of paying every month.")
+    admission_fee = forms.IntegerField(label="Admission fee (৳)", required=False, min_value=1)
+    monthly_fee = forms.IntegerField(label="Monthly fee (৳)", required=False, min_value=1,
+                                     help_text="Leave empty to use the batch fee from Pricing. Fill it in for a waiver or a special fee.")
+    username = forms.CharField(label="Username", max_length=150, required=False,
+                               help_text="Leave empty to use the phone number.")
+    email = forms.EmailField(label="Email", required=False)
+
+    def clean(self):
+        d = super().clean()
+        if d.get("one_time"):
+            if not d.get("admission_fee"):
+                self.add_error("admission_fee", "Enter the admission fee, or untick the one-time option.")
+            d["monthly_fee"] = None          # a one-time student is left out of the monthly system
+        return d
+
+    def clean_username(self):
+        name = (self.cleaned_data.get("username") or "").strip()
+        if not name:
+            name = "".join(c for c in self.data.get("phone", "") if c.isdigit())
+        if not name:
+            raise forms.ValidationError("Enter a username or a phone number.")
+        User._meta.get_field("username").run_validators(name)
+        if User.objects.filter(username__iexact=name).exists():
+            raise forms.ValidationError(f"“{name}” is already taken. Choose another username.")
+        return name
+
+    def clean_email(self):
+        mail = (self.cleaned_data.get("email") or "").strip()
+        if mail and User.objects.filter(email__iexact=mail).exists():
+            raise forms.ValidationError("Another account already uses this email.")
+        return mail

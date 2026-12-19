@@ -224,6 +224,10 @@ class Profile(models.Model):
     level = models.CharField(max_length=6, blank=True, choices=LEVELS)
     division = models.CharField(max_length=10, blank=True, choices=DIVISIONS)
     batch_year = models.PositiveSmallIntegerField(null=True, blank=True)
+    # Filled in by staff when a student is admitted to an offline batch (see panel.views.admit_student).
+    guardian_name = models.CharField(max_length=120, blank=True)
+    guardian_phone = models.CharField(max_length=20, blank=True)
+    admitted_on = models.DateField(null=True, blank=True)
 
     @property
     def uses_division(self):
@@ -327,6 +331,10 @@ class FeeAccount(models.Model):
     monthly_fee = models.PositiveIntegerField("monthly fee (৳)", default=0, help_text="0 means no fee is charged.")
     start_month = models.DateField("first month charged", help_text="Fees count from this month.")
     note = models.CharField(max_length=200, blank=True, help_text="E.g. a waiver or a sibling discount.")
+    # A student either pays a fee every month, or one single admission fee and is left out of the monthly dues.
+    MONTHLY, ONE_TIME = "monthly", "onetime"
+    kind = models.CharField(max_length=8, default=MONTHLY, choices=[(MONTHLY, "Monthly fee"), (ONE_TIME, "One-time admission fee")])
+    one_time_fee = models.PositiveIntegerField("admission fee (৳)", default=0)
 
     def __str__(self):
         return f"{self.user}: ৳{self.monthly_fee}/month"
@@ -342,6 +350,7 @@ class FeePayment(models.Model):
     method = models.CharField(max_length=10, choices=METHODS, default="cash")
     reference = models.CharField("transaction / receipt no.", max_length=40, blank=True)
     note = models.CharField(max_length=200, blank=True)
+    purpose = models.CharField(max_length=9, default="monthly", choices=[("monthly", "Monthly fee"), ("admission", "Admission fee")])
     recorded_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+")
     voided = models.BooleanField(default=False)
     created = models.DateTimeField(auto_now_add=True)

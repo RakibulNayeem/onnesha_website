@@ -1,4 +1,7 @@
 {% extends "panel/base.html" %}{% block title %}{{ name }}{% endblock %}
+{% block scripts %}<script>
+var k=document.getElementById('id_kind');if(k){var wo=document.getElementById('w-onetime'),wm=document.getElementById('w-monthly');function sync(){var o=k.value==='onetime';wo.hidden=!o;wm.hidden=o;}k.addEventListener('change',sync);sync();}
+</script>{% endblock %}
 {% block body %}
 <header class="phead"><div><div class="crumbs"><a href="{% url 'panel_students' %}">Students</a></div><h1>{{ name }}</h1>
   <p class="muted">{{ s.username }}{% if s.email %} · {{ s.email }}{% endif %}{% if batch %} · {{ batch }}{% endif %}{% if s.profile.phone %} · {{ s.profile.phone }}{% endif %}</p></div>
@@ -11,25 +14,28 @@
     <div class="wide"><dt>Address</dt><dd>{{ prof.address|default:"—" }}</dd></div><div><dt>Preparing for</dt><dd>{{ prof.target|default:"—" }}</dd></div>
     <div><dt>Plan</dt><dd>{% if premium_until %}Premium until {{ premium_until|date:"j M Y" }}{% else %}Free{% endif %}</dd></div><div><dt>Tests taken</dt><dd>{{ n_exams }}</dd></div>
     <div><dt>Joined</dt><dd>{{ s.date_joined|date:"j M Y" }}</dd></div><div><dt>Last sign-in</dt><dd>{% if s.last_login %}{{ s.last_login|date:"j M Y" }}{% else %}Never{% endif %}</dd></div>
-    <div><dt>Account</dt><dd>{% if s.is_active %}Active{% else %}Disabled{% endif %}</dd></div></dl></div>
+    <div><dt>Account</dt><dd>{% if s.is_active %}Active{% else %}Disabled{% endif %}</dd></div>
+    <div><dt>Guardian</dt><dd>{{ prof.guardian_name|default:"—" }}</dd></div><div><dt>Guardian's phone</dt><dd>{{ prof.guardian_phone|default:"—" }}</dd></div><div><dt>Admitted</dt><dd>{% if prof.admitted_on %}{{ prof.admitted_on|date:"j M Y" }}{% else %}—{% endif %}</dd></div></dl></div>
 
 <div class="pplan">
-<form method="post" class="pcard narrow" autocomplete="off">{% csrf_token %}<input type="hidden" name="do" value="plan"><h2>Monthly fee</h2>
+<form method="post" class="pcard narrow" autocomplete="off">{% csrf_token %}<input type="hidden" name="do" value="plan"><h2>Fee</h2>
   {% if plan_form.non_field_errors %}<div class="perr">{{ plan_form.non_field_errors }}</div>{% endif %}
-  <div class="prow2">{% include "panel/_field.html" with f=plan_form.monthly_fee %}{% include "panel/_field.html" with f=plan_form.start_month %}</div>
+  {% include "panel/_field.html" with f=plan_form.kind %}
+  <div class="prow2"><div id="w-monthly">{% include "panel/_field.html" with f=plan_form.monthly_fee %}</div><div id="w-onetime" hidden>{% include "panel/_field.html" with f=plan_form.one_time_fee %}</div>{% include "panel/_field.html" with f=plan_form.start_month %}</div>
   {% include "panel/_field.html" with f=plan_form.note %}
   <div class="pbtns"><button class="btn pri">Save fee</button></div></form>
 {% if account %}
 <form method="post" class="pcard narrow" autocomplete="off">{% csrf_token %}<input type="hidden" name="do" value="pay"><h2>Record a payment</h2>
   {% if pay_form.non_field_errors %}<div class="perr">{{ pay_form.non_field_errors }}</div>{% endif %}
-  <div class="prow2">{% include "panel/_field.html" with f=pay_form.month %}{% include "panel/_field.html" with f=pay_form.amount %}</div>
+  {% if one_time %}<input type="hidden" name="month" value="{{ account.start_month|date:'Y-m' }}">{% include "panel/_field.html" with f=pay_form.amount %}<p class="muted" style="font-size:.88rem;margin-top:0">Admission fee: ৳{{ account.one_time_fee }}, one time. Not part of the monthly dues.</p>
+  {% else %}<div class="prow2">{% include "panel/_field.html" with f=pay_form.month %}{% include "panel/_field.html" with f=pay_form.amount %}</div>{% endif %}
   <div class="prow2">{% include "panel/_field.html" with f=pay_form.paid_on %}{% include "panel/_field.html" with f=pay_form.method %}</div>
   {% include "panel/_field.html" with f=pay_form.reference %}{% include "panel/_field.html" with f=pay_form.note %}
   <div class="pbtns"><button class="btn pri">Record payment</button></div></form>
 {% endif %}</div>
 
 {% if ledger %}<div class="pcard flush" style="margin-top:1.1rem"><table class="ptable"><thead><tr><th>Month</th><th>Fee</th><th>Paid</th><th>Left</th><th>Status</th></tr></thead><tbody>
-{% for r in ledger %}<tr><td>{{ r.month|date:"F Y" }}</td><td>৳{{ r.fee }}</td><td>৳{{ r.paid }}</td><td>৳{{ r.left }}</td>
+{% for r in ledger %}<tr><td>{% if r.label %}{{ r.label }}{% else %}{{ r.month|date:"F Y" }}{% endif %}</td><td>৳{{ r.fee }}</td><td>৳{{ r.paid }}</td><td>৳{{ r.left }}</td>
   <td><span class="pst {% if r.status == 'paid' %}approved{% elif r.status == 'overdue' %}off{% elif r.status == 'partial' %}draft{% endif %}">{{ r.status|capfirst }}</span></td></tr>{% endfor %}</tbody></table></div>{% endif %}
 
 {% if history %}<h2 style="margin:1.4rem 0 .6rem;font-size:1.05rem">Payment history</h2>

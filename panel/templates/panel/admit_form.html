@@ -1,0 +1,28 @@
+{% extends "panel/base.html" %}{% block title %}Admit student{% endblock %}
+{% block body %}
+<header class="phead"><div><div class="crumbs"><a href="{% url 'panel_students' %}">Students</a></div><h1>Admit student</h1>
+  <p class="muted">Creates the student's sign-in account, profile and monthly fee for an offline batch.</p></div></header>
+<form method="post" class="pcard narrow" autocomplete="off">{% csrf_token %}{% if form.non_field_errors %}<div class="perr">{{ form.non_field_errors }}</div>{% endif %}
+  <h2>Student</h2>
+  <div class="prow2">{% include "panel/_field.html" with f=form.first_name %}{% include "panel/_field.html" with f=form.last_name %}</div>
+  <div class="prow2">{% include "panel/_field.html" with f=form.phone %}{% include "panel/_field.html" with f=form.gender %}</div>
+  <div class="prow2">{% include "panel/_field.html" with f=form.birth_date %}{% include "panel/_field.html" with f=form.institution %}</div>
+  {% include "panel/_field.html" with f=form.address %}
+  <h2 style="margin-top:1.2rem">Batch and fee</h2>
+  <div class="prow2">{% include "panel/_field.html" with f=form.level %}{% include "panel/_field.html" with f=form.batch_year %}</div>
+  <div class="prow2">{% include "panel/_field.html" with f=form.division %}{% include "panel/_field.html" with f=form.admitted_on %}</div>
+  <label class="pcheck"><input type="checkbox" name="one_time" id="one_time" {% if form.one_time.value %}checked{% endif %}> {{ form.one_time.label }}</label><small class="hint" style="margin:-.5rem 0 .8rem">{{ form.one_time.help_text }}</small>
+  <div id="w-onetime" hidden>{% include "panel/_field.html" with f=form.admission_fee %}</div>
+  <div id="w-monthly">{% include "panel/_field.html" with f=form.monthly_fee %}</div>
+  <h2 style="margin-top:1.2rem">Guardian</h2>
+  <div class="prow2">{% include "panel/_field.html" with f=form.guardian_name %}{% include "panel/_field.html" with f=form.guardian_phone %}</div>
+  <h2 style="margin-top:1.2rem">Sign-in</h2>
+  <div class="prow2">{% include "panel/_field.html" with f=form.username %}{% include "panel/_field.html" with f=form.email %}</div>
+  <p class="muted" style="font-size:.88rem">A temporary password is made for you and shown once after saving. Give it to the student.</p>
+  <div class="pbtns"><button class="btn pri">Admit student</button><a class="btn flat" href="{% url 'panel_students' %}">Cancel</a></div>
+</form>
+{% endblock %}
+{% block scripts %}<script>
+var ot=document.getElementById('one_time'),wo=document.getElementById('w-onetime'),wm=document.getElementById('w-monthly');
+function sync(){wo.hidden=!ot.checked;wm.hidden=ot.checked;} ot.addEventListener('change',sync);sync();
+</script>{% endblock %}

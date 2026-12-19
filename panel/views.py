@@ -15,9 +15,9 @@ from django.utils import timezone
 
 from exams import roles
 from exams import fees, plans
-from exams.models import Assessment, BatchFee, BatchFeeMonth, Chapter, Exam, FeeAccount, FeePayment, Mark, PremiumPlan, Question, PaymentProof, Source, Subject, Subscription, Track
+from exams.models import Assessment, BatchFee, Profile, BatchFeeMonth, Chapter, Exam, FeeAccount, FeePayment, Mark, PremiumPlan, Question, PaymentProof, Source, Subject, Subscription, Track
 
-from .forms import CONTENT, AssessmentForm, BatchFeeForm, BatchMonthForm, FeeAccountForm, FeePaymentForm, PremiumPlanForm, QuestionForm, UserForm, content_form
+from .forms import CONTENT, AdmitStudentForm, AssessmentForm, BatchFeeForm, BatchMonthForm, FeeAccountForm, FeePaymentForm, PremiumPlanForm, QuestionForm, UserForm, content_form
 
 User = get_user_model()
 ROLE_NAMES = {None: "Student", roles.TEACHER: "Teacher", roles.MODERATOR: "Moderator", roles.ADMIN: "Admin", "superuser": "Superuser"}
@@ -426,6 +426,40 @@ def batch_of(u):
     return batch_label(p.level, p.batch_year) if p else ""
 
 
+def _temp_password(n=8):
+    import secrets
+    return "".join(secrets.choice("abcdefghjkmnpqrstuvwxyz23456789") for _ in range(n))   # no look-alike characters
+
+
+@panel_view(roles.can_manage_users)
+def admit_student(request):
+    """Admit a student to an offline batch: create the sign-in account and profile, and set the monthly fee
+    (the batch fee unless one is typed). The temporary password is shown once, on the page that follows."""
+    form = AdmitStudentForm(request.POST or None, initial={"admitted_on": timezone.localdate()})
+    if request.method == "POST" and form.is_valid():
+        d = form.cleaned_data
+        password = _temp_password()
+        with transaction.atomic():
+            u = User.objects.create_user(d["username"], d["email"], password, first_name=d["first_name"], last_name=d["last_name"])
+            u.profile, _ = Profile.objects.update_or_create(user=u, defaults={k: d[k] for k in (
+                "phone", "level", "batch_year", "division", "institution", "gender", "birth_date", "address",
+                "guardian_name", "guardian_phone", "admitted_on")})
+            start = fees.first_of(d["admitted_on"])
+            bf = None if d["one_time"] else fees.batch_fee_for(u)
+            if d["one_time"]:
+                fee = d["admission_fee"]
+                FeeAccount.objects.create(user=u, kind=FeeAccount.ONE_TIME, one_time_fee=fee, monthly_fee=0, start_month=start, note="One-time admission fee")
+            else:
+                fee = d["monthly_fee"] or (bf.effective_fee if bf else 0)
+                if fee:
+                    FeeAccount.objects.create(user=u, monthly_fee=fee, start_month=start,
+                                              note="" if d["monthly_fee"] or not bf else f"Batch fee, {batch_label(bf.level, bf.batch_year)}")
+        return render(request, "panel/admitted.html", {"nav": nav(request), "section": "students", "s": u, "name": _name(u), "password": password,
+                                                        "batch": batch_of(u), "fee": fee, "one_time": d["one_time"], "from_batch": bool(fee and not d["one_time"] and not d["monthly_fee"]),
+                                                        "month": fees.first_of(d["admitted_on"])})
+    return render(request, "panel/admit_form.html", {"nav": nav(request), "section": "students", "form": form})
+
+
 @panel_view(roles.can_manage_users)
 def student_detail(request, pk):
     """One student's fee plan, month-by-month payments and published marks. Fees are shown nowhere else."""
@@ -436,6 +470,7 @@ def student_detail(request, pk):
                                initial={} if account else {"start_month": fees.first_of(timezone.localdate())})
     ledger = fees.ledger(account, u) if account else []
     first_open = next((r for r in reversed(ledger) if r["left"]), None)
+    one_time = bool(account and account.kind == FeeAccount.ONE_TIME)
     pay_initial = {"month": first_open["month"] if first_open else fees.first_of(timezone.localdate()),
                    "amount": first_open["left"] if first_open else (account.monthly_fee if account else None)}
     pay_form = FeePaymentForm(request.POST if do == "pay" else None, initial=pay_initial)
@@ -448,8 +483,10 @@ def student_detail(request, pk):
     if do == "pay" and account and pay_form.is_valid():
         pay = pay_form.save(commit=False)
         pay.user, pay.recorded_by = u, request.user
+        if one_time:
+            pay.purpose, pay.month = "admission", account.start_month
         pay.save()
-        messages.success(request, f"Recorded ৳{pay.amount} for {pay.month:%B %Y}.")
+        messages.success(request, f"Recorded ৳{pay.amount} for " + ("the admission fee." if one_time else f"{pay.month:%B %Y}."))
         return redirect("panel_student", pk=u.pk)
     if do == "void":
         pay = get_object_or_404(FeePayment, pk=request.POST.get("id"), user=u)
@@ -461,7 +498,7 @@ def student_detail(request, pk):
     return render(request, "panel/student_detail.html", {
         "nav": nav(request), "section": "students", "s": u, "name": _name(u), "batch": batch_of(u), "prof": _prof(u),
         "premium_until": getattr(plans.active_subscription(u), "ends_at", None), "n_exams": u.exams.filter(submitted_at__isnull=False).count(), "account": account, "plan_form": plan_form,
-        "pay_form": pay_form, "ledger": ledger, "owed": fees.owed(ledger), "labels": fees.LABELS,
+        "pay_form": pay_form, "one_time": one_time, "ledger": ledger, "owed": fees.owed(ledger), "labels": fees.LABELS,
         "history": u.fee_payments.select_related("recorded_by")[:60], "marks": marks})
 
 
@@ -472,13 +509,15 @@ def _batches():
     return sorted(((f"{lv}-{yr or ''}", batch_label(lv, yr)) for lv, yr in pairs), key=lambda x: x[1])
 
 
-def _collect(request):
+def _collect(request, u):
     """Take a payment at the desk. A student with no fee yet gets one from this month on. Opens the receipt."""
-    u = one_student(request.POST.get("id"))
     month = fees.parse_month(request.POST.get("month"), fees.first_of(timezone.localdate()))
     back = request.get_full_path()
     account = FeeAccount.objects.filter(user=u).first()
-    if not account or not account.monthly_fee:
+    one_time = bool(account and account.kind == FeeAccount.ONE_TIME)
+    if one_time:
+        month = account.start_month            # an admission fee is not tied to the month it is paid in
+    elif not account or not account.monthly_fee:
         fee_form = FeeAccountForm({"monthly_fee": request.POST.get("fee", ""), "start_month": f"{month:%Y-%m}"}, instance=account)
         if not fee_form.is_valid() or not fee_form.cleaned_data["monthly_fee"]:
             messages.error(request, f"{_name(u)}: enter the monthly fee first.")
@@ -486,7 +525,7 @@ def _collect(request):
         acct = fee_form.save(commit=False)
         acct.user = u
         acct.save()
-    form = FeePaymentForm({"month": f"{month:%Y-%m}", "amount": request.POST.get("amount", ""), "paid_on": timezone.localdate().isoformat(),
+    form = FeePaymentForm({"month": f"{month:%Y-%m}", "amount": request.POST.get("amount", ""), "paid_on": request.POST.get("paid_on") or timezone.localdate().isoformat(),
                            "method": request.POST.get("method", "cash"), "reference": request.POST.get("reference", ""),
                            "note": request.POST.get("note", "")})
     if not form.is_valid():
@@ -494,6 +533,7 @@ def _collect(request):
         return redirect(back)
     pay = form.save(commit=False)
     pay.user, pay.recorded_by = u, request.user
+    pay.purpose = "admission" if one_time else "monthly"
     pay.save()
     return redirect("panel_receipt", pk=pay.pk)
 
@@ -509,23 +549,26 @@ def _find_student(who, limit=15):
 
 
 def _desk_card(u, month):
-    """What the person at the desk needs to see about one student for one month."""
+    """What the person at the desk needs to see about one student: for one month, or for the one-time admission fee."""
     account = FeeAccount.objects.filter(user=u).first()
+    base = {"u": u, "name": _name(u), "batch": batch_of(u), "prof": _prof(u), "batch_fee": fees.batch_fee_for(u),
+            "last": FeePayment.objects.filter(user=u, voided=False).first(), "one_time": False}
+    if account and account.kind == FeeAccount.ONE_TIME:
+        paid = fees.admission_paid(u)
+        return {**base, "one_time": True, "fee": account.one_time_fee, "paid": paid, "left": max(account.one_time_fee - paid, 0),
+                "owed": max(account.one_time_fee - paid, 0), "charged": True, "status": fees.one_time_status(account.one_time_fee, paid)}
     ledger = fees.ledger(account, u) if account and account.monthly_fee else []
-    paid = sum(p.amount for p in FeePayment.objects.filter(user=u, month=month, voided=False))
+    paid = sum(p.amount for p in FeePayment.objects.filter(user=u, month=month, voided=False, purpose="monthly"))
     charged = bool(account and account.monthly_fee and account.start_month <= month)
-    return {"u": u, "name": _name(u), "batch": batch_of(u), "prof": _prof(u), "fee": account.monthly_fee if account else 0, "paid": paid,
+    return {**base, "fee": account.monthly_fee if account else 0, "paid": paid,
             "left": max(account.monthly_fee - paid, 0) if charged else 0, "owed": fees.owed(ledger), "charged": charged,
-            "status": fees.status(account.monthly_fee, paid, month) if charged else "nofee",
-            "last": FeePayment.objects.filter(user=u, voided=False).first(), "batch_fee": fees.batch_fee_for(u)}
+            "status": fees.status(account.monthly_fee, paid, month) if charged else "nofee"}
 
 
 @panel_view(roles.can_manage_users)
 def fee_collect(request):
-    """The desk: type part of a name, an ID or a phone and the matching students appear as rows, each with
-    its own form to receive a fee for the chosen month. The rows refresh as you type (?partial=1)."""
-    if request.method == "POST" and request.POST.get("do") == "collect":
-        return _collect(request)
+    """The desk: type part of a name, an ID or a phone and the matching students appear as rows. Opening a row
+    goes to that student's collect page. The rows refresh as you type (?partial=1)."""
     who = request.GET.get("who", "").strip()
     cmonth = fees.parse_month(request.GET.get("cmonth"), fees.first_of(timezone.localdate()))
     cards = [_desk_card(u, cmonth) for u in _find_student(who)]
@@ -533,6 +576,21 @@ def fee_collect(request):
     if request.GET.get("partial"):
         return render(request, "panel/_collect_rows.html", ctx)
     return render(request, "panel/collect.html", {"nav": nav(request), "section": "collect", **ctx})
+
+
+@panel_view(roles.can_manage_users)
+def fee_collect_student(request, pk):
+    """One student's collect page: their fee status and history, and the full form to receive a payment."""
+    u = one_student(pk)
+    if request.method == "POST" and request.POST.get("do") == "collect":
+        return _collect(request, u)
+    cmonth = fees.parse_month(request.GET.get("cmonth"), fees.first_of(timezone.localdate()))
+    account = FeeAccount.objects.filter(user=u).first()
+    ledger = fees.ledger(account, u) if account and (account.monthly_fee or account.kind == FeeAccount.ONE_TIME) else []
+    return render(request, "panel/collect_student.html", {
+        "nav": nav(request), "section": "collect", "c": _desk_card(u, cmonth), "cmonth": cmonth, "methods": FeePayment.METHODS,
+        "ledger": ledger[:12], "labels": fees.LABELS, "today": timezone.localdate(),
+        "history": u.fee_payments.select_related("recorded_by")[:10]})
 
 
 @panel_view(roles.can_manage_users)
@@ -549,9 +607,20 @@ def fee_dues(request):
         studs = studs.filter(profile__level=lv, profile__batch_year=int(yr) if yr.isdigit() else None)
     studs = list(search_students(studs, q))
     accts = {a.user_id: a for a in FeeAccount.objects.filter(user__in=studs)}
-    got = dict(FeePayment.objects.filter(month=month, voided=False, user__in=studs).values_list("user").annotate(s=Sum("amount")))
+    got = dict(FeePayment.objects.filter(month=month, voided=False, purpose="monthly", user__in=studs).values_list("user").annotate(s=Sum("amount")))
+    adm = dict(FeePayment.objects.filter(voided=False, purpose="admission", user__in=studs).values_list("user").annotate(s=Sum("amount")))
     for u in studs:
         a = accts.get(u.pk)
+        if a and a.kind == FeeAccount.ONE_TIME:                    # not part of the monthly dues: one admission fee in total
+            paid = adm.get(u.pk, 0)
+            st = fees.one_time_status(a.one_time_fee, paid)
+            if a.start_month == month:                              # counted in the totals only for the admission month
+                totals["fee"] += a.one_time_fee
+                totals["paid"] += min(paid, a.one_time_fee)
+            if not want or want == st:
+                rows.append({"u": u, "name": _name(u), "batch": batch_of(u) or "No class set", "fee": a.one_time_fee, "paid": paid,
+                             "left": max(a.one_time_fee - paid, 0), "status": st, "charged": True, "one_time": True})
+            continue
         paid = got.get(u.pk, 0)
         charged = bool(a and a.monthly_fee and a.start_month <= month)
         st = fees.status(a.monthly_fee, paid, month) if charged else ("nofee" if not (a and a.monthly_fee) else "notyet")
@@ -571,10 +640,11 @@ def fee_receipt(request, pk):
     pay = get_object_or_404(FeePayment.objects.select_related("user", "user__profile", "recorded_by"), pk=pk)
     u = pay.user
     account = FeeAccount.objects.filter(user=u).first()
-    month_paid = sum(p.amount for p in FeePayment.objects.filter(user=u, month=pay.month, voided=False))
+    admission = pay.purpose == "admission"
+    fee = (account.one_time_fee if admission else account.monthly_fee) if account else 0
+    month_paid = sum(p.amount for p in FeePayment.objects.filter(user=u, voided=False, purpose=pay.purpose, **({} if admission else {"month": pay.month})))
     resp = render(request, "panel/receipt.html", {"p": pay, "u": u, "name": _name(u), "batch": batch_of(u), "no": f"R{pay.pk:05d}",
-                                                    "fee": account.monthly_fee if account else 0, "month_paid": month_paid,
-                                                    "left": max((account.monthly_fee if account else 0) - month_paid, 0),
+                                                    "admission": admission, "fee": fee, "month_paid": month_paid, "left": max(fee - month_paid, 0),
                                                     "back": reverse("panel_collect") + f"?cmonth={pay.month:%Y-%m}",
                                                     "download": request.GET.get("download") == "1"})
     if request.GET.get("download") == "1":
