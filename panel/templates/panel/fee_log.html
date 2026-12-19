@@ -1,5 +1,6 @@
 {% extends "panel/base.html" %}{% block title %}Fee log{% endblock %}
 {% block body %}
+{% include "panel/_letterhead.html" with title="Fee log" %}
 <header class="phead"><div><h1>Fee log</h1><p class="muted">Every payment recorded, edited, voided, restored or deleted: who did it and when. Entries stay even after a payment is deleted. Only Admins see this.</p></div></header>
 <form method="get" class="pfilters"><input type="search" name="q" value="{{ q }}" placeholder="Student, staff name, ID or receipt no. (R00012)…">
   <select name="action" onchange="this.form.submit()"><option value="">Any action</option>{% for k, l in actions %}<option value="{{ k }}" {% if k == action %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>

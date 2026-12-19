@@ -1,5 +1,6 @@
 {% extends "panel/base.html" %}{% block title %}Fee report{% endblock %}
 {% block body %}
+{% include "panel/_letterhead.html" with title="Fee report" sub=month|date:"F Y" %}
 <header class="phead"><div><h1>Fee report · {{ month|date:"F Y" }}</h1><p class="muted">What the month should bring in, what came in, and who is behind. Counts monthly fees for this month and admission fees for students admitted in it.</p></div>
   <div class="pbtns noprint"><a class="btn" href="?month={{ month|date:'Y-m' }}&csv=1"><i class="bi bi-filetype-csv"></i> CSV</a><button type="button" class="btn" onclick="window.print()"><i class="bi bi-printer"></i> Print</button></div></header>
 <form method="get" class="pfilters noprint"><input type="month" name="month" value="{{ month|date:'Y-m' }}" aria-label="Month"><button class="btn">Show</button></form>

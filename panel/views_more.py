@@ -367,6 +367,7 @@ def profit_loss(request):
     cats = [(label, cur["spent"].get(k, 0)) for k, label in Expense.CATEGORIES if cur["spent"].get(k)]
     if request.GET.get("csv"):
         resp, w = _csv_response(f"profit-loss-{month:%Y-%m}.csv")
+        w.writerows([["অন্বেষা Onnesha", ORG["tagline"]], [ORG["address"], " · ".join(ORG["phones"])], []])
         w.writerow(["Profit and loss", f"{month:%B %Y}", "cash basis"])
         w.writerow(["Student fees received", cur["fees"]])
         w.writerow(["Premium subscriptions", cur["premium"]])

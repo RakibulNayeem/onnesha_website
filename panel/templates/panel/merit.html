@@ -1,5 +1,6 @@
 {% extends "panel/base.html" %}{% block title %}Merit list{% endblock %}
 {% block body %}
+{% include "panel/_letterhead.html" with title="Merit list" %}
 <header class="phead"><div><div class="crumbs"><a href="{% url 'panel_assessments' %}">Marks</a></div><h1>Merit list</h1><p class="muted">Class ranking for one test, or for a whole batch by average percentage. Equal scores share a rank.</p></div>
   <button class="btn noprint" onclick="window.print()"><i class="bi bi-printer"></i> Print</button></header>
 <form method="get" class="pfilters noprint"><select name="assessment" onchange="this.form.submit()"><option value="">One test…</option>{% for x in assessments %}<option value="{{ x.pk }}" {% if a and a.pk == x.pk %}selected{% endif %}>{{ x.name }} · {{ x.date|date:"j M Y" }}</option>{% endfor %}</select>

@@ -38,7 +38,7 @@ def panel_view(check=roles.can_write_questions):
 
 def nav(request):
     u = request.user
-    return {"can_approve": roles.can_approve(u), "can_questions": roles.can_write_questions(u), "can_fees": roles.can_collect_fees(u), "can_money": roles.can_manage_money(u), "can_students": roles.can_manage_students(u), "can_marks": roles.can_enter_marks(u), "can_content": roles.can_manage_content(u),
+    return {"org": ORG, "can_approve": roles.can_approve(u), "can_questions": roles.can_write_questions(u), "can_fees": roles.can_collect_fees(u), "can_money": roles.can_manage_money(u), "can_students": roles.can_manage_students(u), "can_marks": roles.can_enter_marks(u), "can_content": roles.can_manage_content(u),
             "can_users": roles.can_manage_users(u), "role": ROLE_NAMES[roles.role(u)] if u.is_authenticated else "",
             "drafts": visible(u).filter(status=Question.DRAFT).count() if roles.can_write_questions(u) else 0,
             "pending_payments": Subscription.objects.filter(status=Subscription.PENDING).count() if roles.can_manage_users(u) else 0}
@@ -751,6 +751,7 @@ def fee_report(request):
         resp["Content-Disposition"] = f'attachment; filename="fee-report-{month:%Y-%m}.csv"'
         resp.write("\ufeff")                                   # so Excel reads the Bengali text as UTF-8
         w = csv.writer(resp)
+        w.writerows([["অন্বেষা Onnesha", ORG["tagline"]], [ORG["address"], " · ".join(ORG["phones"])], []])
         w.writerow(["Fee report", f"{month:%B %Y}"])
         w.writerow(["Class", "Students charged", "Expected", "Collected", "Outstanding", "Collection rate %"])
         for name, r in per.items():

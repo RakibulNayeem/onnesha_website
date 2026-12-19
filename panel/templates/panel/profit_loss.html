@@ -1,5 +1,6 @@
 {% extends "panel/base.html" %}{% block title %}Profit and loss{% endblock %}
 {% block body %}
+{% include "panel/_letterhead.html" with title="Profit & loss" sub=month|date:"F Y" %}
 <header class="phead"><div><h1>Profit &amp; loss · {{ month|date:"F Y" }}</h1><p class="muted">Cash basis: money received in the month against money spent in it. Student fees count by the day they were received, plus approved Premium subscriptions.</p></div>
   <div class="pbtns noprint"><a class="btn" href="?month={{ month|date:'Y-m' }}&csv=1"><i class="bi bi-filetype-csv"></i> CSV</a><button class="btn" onclick="window.print()"><i class="bi bi-printer"></i> Print</button></div></header>
 <form method="get" class="pfilters noprint"><input type="month" name="month" value="{{ month|date:'Y-m' }}"><button class="btn">Show</button></form>

@@ -1,0 +1,3 @@
+{% load static %}<div class="letterhead"><img src="{% static 'img/logo-new/mark-c-512.png' %}" alt="Onnesha logo">
+  <div class="lh-name"><b>অন্বেষা <span>Onnesha</span></b><small>{{ nav.org.tagline }}</small><small>{{ nav.org.address }} · {% for ph in nav.org.phones %}{{ ph }}{% if not forloop.last %} · {% endif %}{% endfor %}</small></div>
+  <div class="lh-title"><b>{{ title }}</b>{% if sub %}<small>{{ sub }}</small>{% endif %}<small>Printed {% now "j F Y, H:i" %} by {{ user.username }}</small></div></div>

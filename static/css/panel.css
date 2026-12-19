@@ -177,3 +177,10 @@
 .tcol .bars i{position:absolute;bottom:0;width:70%;border-radius:4px 4px 0 0}.tcol .e{background:var(--line)}.tcol .g{background:var(--ok);width:46%}
 .tcol b{font-size:.78rem}.tcol small{color:var(--muted);font-size:.72rem}
 @media print{.psb,.noprint,.pmsgs{display:none!important}.pmain{margin:0!important;padding:0!important}.pbody{background:#fff}.pcard,.pstat{box-shadow:none!important;break-inside:avoid}}
+
+/* the letterhead shows only on paper: logo, name, address, phones and the report's own title */
+.letterhead{display:none}
+@media print{.letterhead{display:flex;align-items:center;gap:.9rem;border-bottom:2px solid #0b5563;padding-bottom:.7rem;margin-bottom:1rem;color:#14232b}
+.letterhead img{width:56px;height:56px;object-fit:contain}.lh-name b{display:block;font-size:1.35rem;color:#0b5563}.lh-name b span{font-weight:600;color:#5b6b73;font-size:1rem}.lh-name small,.lh-title small{display:block;color:#46565e;font-size:.78rem}
+.lh-title{margin-left:auto;text-align:right}.lh-title b{font-size:1.1rem}}
+@media print{.pfilters,.phead .btn,.phead .pbtns,.ppager,.ptable .btn,.pbadge{display:none!important}.phead{margin-bottom:.5rem}.phead .muted{display:none}}

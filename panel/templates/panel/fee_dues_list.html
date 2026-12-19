@@ -1,6 +1,7 @@
 {% extends "panel/base.html" %}{% block title %}Dues & reminders{% endblock %}
 {% block body %}
-<header class="phead"><div><h1>Dues &amp; reminders</h1><p class="muted">Everyone who owes, biggest debt first. The WhatsApp button opens a message to the guardian that is already written; you press send.</p></div></header>
+{% include "panel/_letterhead.html" with title="Dues & reminders" %}
+<header class="phead"><div><h1>Dues &amp; reminders</h1><p class="muted">Everyone who owes, biggest debt first. The WhatsApp button opens a message to the guardian that is already written; you press send.</p></div><button class="btn noprint" onclick="window.print()"><i class="bi bi-printer"></i> Print</button></header>
 <form method="get" class="pfilters"><select name="batch"><option value="">All classes</option>{% for v, l in batches %}<option value="{{ v }}" {% if v == batch %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
   <label class="pcheck"><input type="checkbox" name="overdue" value="1" {% if overdue_only %}checked{% endif %}> Only months that have ended</label>
   <label class="pcheck"><input type="checkbox" name="left" value="1" {% if include_left %}checked{% endif %}> Include students who left</label>

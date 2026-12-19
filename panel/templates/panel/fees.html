@@ -1,6 +1,7 @@
 {% extends "panel/base.html" %}{% block title %}Class fees{% endblock %}
 {% block body %}
-<header class="phead"><div><h1>Class fees</h1><p class="muted">Every student's fee status for a month. To receive a fee, use Collect fees. Separate from Premium; only Admins and Cashiers see this.</p></div></header>
+{% include "panel/_letterhead.html" with title="Class fees" sub=month|date:"F Y" %}
+<header class="phead"><div><h1>Class fees</h1><p class="muted">Every student's fee status for a month. To receive a fee, use Collect fees. Separate from Premium; only Admins and Cashiers see this.</p></div><button class="btn noprint" onclick="window.print()"><i class="bi bi-printer"></i> Print</button></header>
 <form method="get" class="pfilters"><input type="month" name="month" value="{{ month|date:'Y-m' }}" aria-label="Month">
   <select name="batch"><option value="">All classes</option>{% for v, l in batches %}<option value="{{ v }}" {% if v == batch %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
   <select name="status"><option value="">Any status</option>{% for k, l in labels.items %}<option value="{{ k }}" {% if k == want %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>

@@ -1,5 +1,6 @@
 {% extends "panel/base.html" %}{% block title %}Daily collection{% endblock %}
 {% block body %}
+{% include "panel/_letterhead.html" with title="Daily collection" sub=day|date:"j F Y" %}
 <header class="phead"><div><h1>Daily collection · {{ day|date:"j F Y" }}</h1><p class="muted">Every payment received on the day, with totals per staff member and per method, for counting the cash at closing.</p></div>
   <button class="btn noprint" onclick="window.print()"><i class="bi bi-printer"></i> Print</button></header>
 <form method="get" class="pfilters noprint"><input type="date" name="date" value="{{ day|date:'Y-m-d' }}" aria-label="Day"><label class="pcheck"><input type="checkbox" name="mine" value="1" {% if mine %}checked{% endif %}> Only my payments</label><button class="btn">Show</button></form>

@@ -1,5 +1,6 @@
 {% extends "panel/base.html" %}{% block title %}Audit log{% endblock %}
 {% block body %}
+{% include "panel/_letterhead.html" with title="Audit log" %}
 <header class="phead"><div><h1>Audit log</h1><p class="muted">Who changed what and when: admissions, edits, transfers, fee plans, batch fees, payments, marks, guardians and expenses. Entries cannot be edited.</p></div></header>
 <form method="get" class="pfilters"><select name="area" onchange="this.form.submit()"><option value="">Everything</option>{% for a in areas %}<option value="{{ a }}" {% if a == area %}selected{% endif %}>{{ a|capfirst }}</option>{% endfor %}</select>
   <input type="search" name="q" value="{{ q }}" placeholder="Person, student, action or detail…"><button class="btn">Filter</button>{% if q or area %}<a class="btn flat" href="{% url 'panel_audit' %}">Clear</a>{% endif %}</form>
