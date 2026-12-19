@@ -189,13 +189,13 @@ class FeesAndMarks(PanelBase):
         self.client.force_login(self.adm)
         url = reverse("panel_student", args=[self.student.pk])
         self.client.post(url, {"do": "pay", "month": f"{self.month:%Y-%m}", "amount": 200, "paid_on": f"{self.month:%Y-%m-%d}", "method": "cash"})
-        self.assertIn("Partial", self.client.get(reverse("panel_fees")).content.decode())
+        self.assertIn("Partial", self.client.get(reverse("panel_fees"), {"show": 1}).content.decode())
         self.client.post(url, {"do": "pay", "month": f"{self.month:%Y-%m}", "amount": 300, "paid_on": f"{self.month:%Y-%m-%d}", "method": "bkash"})
-        self.assertIn("Paid", self.client.get(reverse("panel_fees")).content.decode())
+        self.assertIn("Paid", self.client.get(reverse("panel_fees"), {"show": 1}).content.decode())
         pay = self.student.fee_payments.first()
         self.client.post(url, {"do": "void", "id": pay.pk})
         self.assertEqual(self.student.fee_payments.filter(voided=True).count(), 1)
-        self.assertIn("Partial", self.client.get(reverse("panel_fees")).content.decode())
+        self.assertIn("Partial", self.client.get(reverse("panel_fees"), {"show": 1}).content.decode())
 
     def test_marks_are_validated_and_shown_only_when_published(self):
         from exams.models import Mark
@@ -222,9 +222,10 @@ class FeeDesk(PanelBase):
         from exams.models import FeePayment, Profile
         Profile.objects.update_or_create(user=self.student, defaults={"level": "ssc", "batch_year": 2029})
         self.client.force_login(self.adm)
-        html = self.client.get(reverse("panel_fees")).content.decode()
-        self.assertIn("s1", html)                      # listed although no fee is set
-        self.assertIn("SSC 29", html)
+        self.assertNotIn("s1", self.client.get(reverse("panel_fees")).content.decode().split("Fee status")[1])   # no list until asked
+        desk = self.client.get(reverse("panel_fees"), {"who": str(self.student.pk)}).content.decode()
+        self.assertIn("Receive fee for", desk); self.assertIn("SSC 29", desk)
+        self.assertIn("s1", self.client.get(reverse("panel_fees"), {"show": 1}).content.decode().split("Fee status")[1])
         r = self.client.post(reverse("panel_fees"), {"do": "collect", "id": self.student.pk, "month": "2026-12", "fee": 800, "amount": 800, "method": "cash"})
         pay = FeePayment.objects.get()
         self.assertRedirects(r, reverse("panel_receipt", args=[pay.pk]), fetch_redirect_response=False)
@@ -253,7 +254,7 @@ class FindStudents(PanelBase):
         self.client.force_login(self.adm)
         for page in ("panel_fees", "panel_students"):
             url = reverse(page)
-            by_id = self.client.get(url, {"q": str(self.student.pk)}).content.decode()
+            by_id = self.client.get(url, {"q": str(self.student.pk), "show": 1}).content.decode()
             self.assertIn("s1", by_id); self.assertNotIn(">zed<", by_id)
             by_name = self.client.get(url, {"q": "zed"}).content.decode()
             self.assertIn("zed", by_name); self.assertNotIn("<b>s1</b>", by_name)

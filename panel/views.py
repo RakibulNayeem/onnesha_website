@@ -455,13 +455,44 @@ def _collect(request):
     return redirect("panel_receipt", pk=pay.pk)
 
 
+def _find_student(who):
+    """The student typed at the desk: an exact ID wins, otherwise every name/username/phone match (up to 8)."""
+    who = who.strip().lstrip("#")
+    if who.isdigit():
+        hit = plain_students().filter(pk=int(who)).select_related("profile").first()
+        if hit:
+            return [hit]
+    return list(search_students(plain_students().select_related("profile"), who).order_by("first_name", "username")[:8]) if who else []
+
+
+def _desk_card(u, month):
+    """What the person at the desk needs to see about one student for one month."""
+    account = FeeAccount.objects.filter(user=u).first()
+    ledger = fees.ledger(account, u) if account and account.monthly_fee else []
+    paid = sum(p.amount for p in FeePayment.objects.filter(user=u, month=month, voided=False))
+    charged = bool(account and account.monthly_fee and account.start_month <= month)
+    return {"u": u, "name": _name(u), "batch": batch_of(u), "prof": _prof(u), "fee": account.monthly_fee if account else 0, "paid": paid,
+            "left": max(account.monthly_fee - paid, 0) if charged else 0, "owed": fees.owed(ledger), "charged": charged,
+            "status": fees.status(account.monthly_fee, paid, month) if charged else "nofee",
+            "last": FeePayment.objects.filter(user=u, voided=False).first()}
+
+
 @panel_view(roles.can_manage_users)
 def fee_dues(request):
-    """Every student by class for one month: what they owe, what they paid, and a desk form to collect a payment."""
+    """Collect a fee at the desk (find a student by ID or name, pick the month) and look up fee status by month or student."""
     if request.method == "POST" and request.POST.get("do") == "collect":
         return _collect(request)
-    month = fees.parse_month(request.GET.get("month"), fees.first_of(timezone.localdate()))
+    today_month = fees.first_of(timezone.localdate())
+    # -- collect: find the student
+    who = request.GET.get("who", "").strip()
+    cmonth = fees.parse_month(request.GET.get("cmonth"), today_month)
+    matches = _find_student(who)
+    card = _desk_card(matches[0], cmonth) if len(matches) == 1 else None
+    # -- status lookup: only when asked for (a month, a search, a class or a status)
+    asked = any(k in request.GET for k in ("show", "q", "batch", "status"))
+    month = fees.parse_month(request.GET.get("month"), today_month)
     want, q, batch = request.GET.get("status", ""), request.GET.get("q", "").strip(), request.GET.get("batch", "")
+    rows, totals = [], {"fee": 0, "paid": 0}
     studs = plain_students().select_related("profile").order_by("profile__level", "-profile__batch_year", "first_name", "username")
     if "-" in batch:
         lv, _, yr = batch.partition("-")
@@ -469,7 +500,6 @@ def fee_dues(request):
     studs = list(search_students(studs, q))
     accts = {a.user_id: a for a in FeeAccount.objects.filter(user__in=studs)}
     got = dict(FeePayment.objects.filter(month=month, voided=False, user__in=studs).values_list("user").annotate(s=Sum("amount")))
-    rows, totals = [], {"fee": 0, "paid": 0}
     for u in studs:
         a = accts.get(u.pk)
         paid = got.get(u.pk, 0)
@@ -478,14 +508,13 @@ def fee_dues(request):
         if charged:
             totals["fee"] += a.monthly_fee
             totals["paid"] += min(paid, a.monthly_fee)
-        if not want or want == st:
+        if asked and (not want or want == st):
             rows.append({"u": u, "name": _name(u), "batch": batch_of(u) or "No class set", "fee": a.monthly_fee if a else 0, "paid": paid,
                          "left": max(a.monthly_fee - paid, 0) if charged else 0, "status": st, "charged": charged})
-    return render(request, "panel/fees.html", {"nav": nav(request), "section": "fees", "rows": rows, "month": month, "q": q, "want": want,
-                                                "totals": totals, "left": totals["fee"] - totals["paid"], "batch": batch, "batches": _batches(),
-                                                "labels": {**fees.LABELS, "nofee": "No fee set"}, "methods": FeePayment.METHODS,
-                                                "prev": fees.parse_month(f"{month.year - (month.month == 1)}-{(month.month - 2) % 12 + 1}"),
-                                                "next": fees.next_month(month)})
+    return render(request, "panel/fees.html", {"nav": nav(request), "section": "fees", "who": who, "cmonth": cmonth, "matches": matches, "card": card,
+        "methods": FeePayment.METHODS, "asked": asked, "rows": rows, "month": month, "q": q, "want": want, "batch": batch, "batches": _batches(),
+        "totals": totals, "left": totals["fee"] - totals["paid"], "labels": {**fees.LABELS, "nofee": "No fee set"},
+        "prev": fees.parse_month(f"{month.year - (month.month == 1)}-{(month.month - 2) % 12 + 1}"), "next": fees.next_month(month)})
 
 
 @panel_view(roles.can_manage_users)

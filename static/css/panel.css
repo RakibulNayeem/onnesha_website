@@ -142,3 +142,9 @@
 .pcollect input,.pcollect select{border:1.5px solid var(--pline,var(--line));border-radius:8px;padding:.4rem .55rem;background:var(--pcard,var(--card));color:var(--ink);font:inherit;font-size:.9rem}
 .pprof{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:.9rem 1.4rem;margin:0}.pprof div{min-width:0}.pprof .wide{grid-column:1/-1}
 .pprof dt{font-size:.72rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}.pprof dd{margin:.1rem 0 0;font-weight:600;overflow-wrap:anywhere}
+.pdesk{margin-bottom:1.6rem}.pfind{display:flex;flex-wrap:wrap;gap:.7rem;align-items:end}.pfind label,.pcollectform label{display:grid;gap:.2rem;font-size:.78rem;font-weight:700;color:var(--muted)}
+.pfind input,.pcollectform input,.pcollectform select{border:1.5px solid var(--pline,var(--line));border-radius:9px;padding:.55rem .75rem;background:var(--pcard,var(--card));color:var(--ink);font:inherit;font-size:.95rem}.pfind input[type=search]{min-width:240px}
+.pmatches{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.9rem;align-items:center}.pmatches p{margin:0;flex-basis:100%}
+.pcardrow{display:grid;grid-template-columns:1.3fr 1fr;gap:1.4rem;margin-top:1.2rem;padding-top:1.2rem;border-top:1px solid var(--pline,var(--line))}@media(max-width:860px){.pcardrow{grid-template-columns:1fr}}
+.pstud h3,.pcollectform h3{margin:0 0 .8rem;font-size:1.05rem}.pcollectform{display:grid;gap:.6rem;align-content:start;background:color-mix(in srgb,var(--brand) 6%,transparent);padding:1rem;border-radius:12px}
+.psec{font-size:1.05rem;margin:1.6rem 0 .7rem}

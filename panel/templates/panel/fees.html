@@ -1,28 +1,45 @@
 {% extends "panel/base.html" %}{% block title %}Class fees{% endblock %}
 {% block body %}
-<header class="phead"><div><h1>Class fees</h1><p class="muted">Every student by class. Collect a monthly offline fee at the desk and print a receipt. Separate from Premium; only Admins see this. Showing {{ month|date:"F Y" }}.</p></div>
-  <div class="pbtns" style="margin:0"><a class="btn sm" href="?month={{ prev|date:'Y-m' }}&batch={{ batch }}">← {{ prev|date:"M Y" }}</a><a class="btn sm" href="?month={{ next|date:'Y-m' }}&batch={{ batch }}">{{ next|date:"M Y" }} →</a></div></header>
-<div class="pstats">
-  <div class="pstat"><span>Expected</span><b>৳{{ totals.fee }}</b></div>
-  <div class="pstat ok"><span>Collected</span><b>৳{{ totals.paid }}</b></div>
-  <div class="pstat warn"><span>Still to collect</span><b>৳{{ left }}</b></div>
-</div>
-<form method="get" class="pfilters"><input type="month" name="month" value="{{ month|date:'Y-m' }}" onchange="this.form.submit()">
-  <select name="batch" onchange="this.form.submit()"><option value="">All classes</option>{% for v, l in batches %}<option value="{{ v }}" {% if v == batch %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
-  <select name="status" onchange="this.form.submit()"><option value="">Any status</option>{% for k, l in labels.items %}<option value="{{ k }}" {% if k == want %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
-  <input type="search" name="q" value="{{ q }}" placeholder="Search name, username, ID or phone…"><button class="btn">Filter</button></form>
-<div class="pcard flush"><table class="ptable"><thead><tr><th>Student</th><th>Fee</th><th>Paid</th><th>Left</th><th>Status</th><th>Collect fee</th></tr></thead><tbody>
-{% for r in rows %}{% ifchanged r.batch %}<tr class="pgrp"><td colspan="6">{{ r.batch }}</td></tr>{% endifchanged %}
-<tr><td><a href="{% url 'panel_student' r.u.pk %}"><b>{{ r.name }}</b></a><small>ID {{ r.u.pk }} · {{ r.u.username }}{% if r.u.profile.phone %} · {{ r.u.profile.phone }}{% endif %}</small></td>
-  <td>{% if r.fee %}৳{{ r.fee }}{% else %}—{% endif %}</td><td>{% if r.charged %}৳{{ r.paid }}{% else %}—{% endif %}</td><td>{% if r.charged %}৳{{ r.left }}{% else %}—{% endif %}</td>
-  <td><span class="pst {% if r.status == 'paid' %}approved{% elif r.status == 'overdue' %}off{% elif r.status == 'partial' %}draft{% endif %}">{% if r.status == 'nofee' %}No fee set{% elif r.status == 'notyet' %}Not started{% else %}{{ r.status|capfirst }}{% endif %}</span></td>
-  <td><details class="pcollect"><summary class="btn sm {% if r.left or not r.fee %}pri{% endif %}">{% if r.left or not r.fee %}Collect{% else %}Add payment{% endif %}</summary>
-    <form method="post">{% csrf_token %}<input type="hidden" name="do" value="collect"><input type="hidden" name="id" value="{{ r.u.pk }}"><input type="hidden" name="month" value="{{ month|date:'Y-m' }}">
-      {% if not r.fee %}<label>Monthly fee ৳<input type="number" name="fee" min="1" required></label>{% endif %}
-      <label>Amount received ৳<input type="number" name="amount" min="1" required value="{% if r.left %}{{ r.left }}{% endif %}"></label>
+<header class="phead"><div><h1>Class fees</h1><p class="muted">Monthly offline class fees, separate from Premium. Only Admins see this. To see everyone, use the Students tab.</p></div></header>
+
+<section class="pcard pdesk"><h2>Collect a fee</h2>
+  <form method="get" class="pfind"><label>Student ID or name<input type="search" name="who" value="{{ who }}" placeholder="e.g. 5 or Rakibul" autofocus required></label>
+    <label>Month<input type="month" name="cmonth" value="{{ cmonth|date:'Y-m' }}" required></label><button class="btn pri">Find student</button></form>
+  {% if who and not matches %}<p class="muted" style="margin-top:.9rem">No student found for “{{ who }}”.</p>{% endif %}
+  {% if matches and not card %}<div class="pmatches"><p class="muted">{{ matches|length }} students match. Pick one:</p>{% for m in matches %}
+    <a class="btn sm" href="?who={{ m.pk }}&cmonth={{ cmonth|date:'Y-m' }}"><b>{{ m.get_full_name|default:m.username }}</b> · ID {{ m.pk }}{% if m.profile.level %} · {{ m.profile.get_level_display }}{% endif %}</a>{% endfor %}</div>{% endif %}
+  {% if card %}<div class="pcardrow">
+    <div class="pstud"><h3><a href="{% url 'panel_student' card.u.pk %}">{{ card.name }}</a></h3>
+      <dl class="pprof"><div><dt>ID</dt><dd>{{ card.u.pk }}</dd></div><div><dt>Class</dt><dd>{{ card.batch|default:"—" }}</dd></div><div><dt>Phone</dt><dd>{{ card.prof.phone|default:"—" }}</dd></div>
+        <div><dt>School</dt><dd>{{ card.prof.institution|default:"—" }}</dd></div><div><dt>Monthly fee</dt><dd>{% if card.fee %}৳{{ card.fee }}{% else %}Not set{% endif %}</dd></div>
+        <div><dt>{{ cmonth|date:"F Y" }}</dt><dd><span class="pst {% if card.status == 'paid' %}approved{% elif card.status == 'overdue' %}off{% elif card.status == 'partial' %}draft{% endif %}">{% if card.status == 'nofee' %}No fee set{% else %}{{ card.status|capfirst }}{% endif %}</span>{% if card.charged %} paid ৳{{ card.paid }}, left ৳{{ card.left }}{% endif %}</dd></div>
+        {% if card.owed %}<div><dt>Total unpaid</dt><dd>৳{{ card.owed }}</dd></div>{% endif %}
+        {% if card.last %}<div><dt>Last payment</dt><dd>৳{{ card.last.amount }} · {{ card.last.month|date:"M Y" }}</dd></div>{% endif %}</dl></div>
+    <form method="post" action="?who={{ card.u.pk }}&cmonth={{ cmonth|date:'Y-m' }}" class="pcollectform">{% csrf_token %}
+      <input type="hidden" name="do" value="collect"><input type="hidden" name="id" value="{{ card.u.pk }}"><input type="hidden" name="month" value="{{ cmonth|date:'Y-m' }}">
+      <h3>Receive fee for {{ cmonth|date:"F Y" }}</h3>
+      {% if not card.fee %}<label>Monthly fee ৳<input type="number" name="fee" min="1" required></label>{% endif %}
+      <label>Amount received ৳<input type="number" name="amount" min="1" required value="{% if card.left %}{{ card.left }}{% endif %}"></label>
       <label>Method<select name="method">{% for k, l in methods %}<option value="{{ k }}">{{ l }}</option>{% endfor %}</select></label>
       <label>Receipt / txn no.<input type="text" name="reference" maxlength="40"></label>
       <label>Note<input type="text" name="note" maxlength="200"></label>
-      <button class="btn pri">Save &amp; open receipt</button></form></details></td></tr>
+      <button class="btn pri">Save &amp; open receipt</button></form></div>{% endif %}
+</section>
+
+<h2 class="psec">Fee status</h2>
+<form method="get" class="pfilters"><input type="hidden" name="show" value="1"><input type="month" name="month" value="{{ month|date:'Y-m' }}" aria-label="Month">
+  <select name="batch"><option value="">All classes</option>{% for v, l in batches %}<option value="{{ v }}" {% if v == batch %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  <select name="status"><option value="">Any status</option>{% for k, l in labels.items %}<option value="{{ k }}" {% if k == want %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  <input type="search" name="q" value="{{ q }}" placeholder="Name, username, ID or phone…"><button class="btn">Show status</button></form>
+<div class="pstats">
+  <div class="pstat"><span>Expected · {{ month|date:"M Y" }}</span><b>৳{{ totals.fee }}</b></div>
+  <div class="pstat ok"><span>Collected</span><b>৳{{ totals.paid }}</b></div>
+  <div class="pstat warn"><span>Still to collect</span><b>৳{{ left }}</b></div>
+</div>
+{% if asked %}<div class="pcard flush"><table class="ptable"><thead><tr><th>Student</th><th>Class</th><th>Fee</th><th>Paid</th><th>Left</th><th>Status</th></tr></thead><tbody>
+{% for r in rows %}<tr><td><a href="{% url 'panel_student' r.u.pk %}"><b>{{ r.name }}</b></a><small>ID {{ r.u.pk }} · {{ r.u.username }}</small></td><td>{{ r.batch }}</td>
+  <td>{% if r.fee %}৳{{ r.fee }}{% else %}—{% endif %}</td><td>{% if r.charged %}৳{{ r.paid }}{% else %}—{% endif %}</td><td>{% if r.charged %}৳{{ r.left }}{% else %}—{% endif %}</td>
+  <td><span class="pst {% if r.status == 'paid' %}approved{% elif r.status == 'overdue' %}off{% elif r.status == 'partial' %}draft{% endif %}">{% if r.status == 'nofee' %}No fee set{% elif r.status == 'notyet' %}Not started{% else %}{{ r.status|capfirst }}{% endif %}</span></td></tr>
 {% empty %}<tr><td colspan="6" class="pempty muted">No students match.</td></tr>{% endfor %}</tbody></table></div>
+{% else %}<p class="muted">Pick a month, or search a name or ID, to see who has paid.</p>{% endif %}
 {% endblock %}
