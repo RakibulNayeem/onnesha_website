@@ -1,0 +1,28 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>Receipt {{ no }} · {{ name }}</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef2f4;font:15px/1.5 "Noto Sans Bengali",Inter,system-ui,sans-serif;color:#14232b}
+.bar{max-width:720px;margin:1rem auto 0;padding:0 1rem;display:flex;gap:.6rem;flex-wrap:wrap}
+.bar a,.bar button{font:inherit;font-weight:600;padding:.5rem 1rem;border-radius:9px;border:1px solid #c9d3d8;background:#fff;color:#14232b;text-decoration:none;cursor:pointer}.bar .pri{background:#0b5563;color:#fff;border-color:#0b5563}
+.rc{max-width:720px;margin:1rem auto;background:#fff;border:1px solid #d6dee2;border-radius:14px;padding:2rem 2.2rem;position:relative;overflow:hidden}
+.hd{display:flex;justify-content:space-between;gap:1rem;border-bottom:2px solid #0b5563;padding-bottom:1rem}
+.hd h1{margin:0;font-size:1.5rem;color:#0b5563}.hd small{color:#5b6b73}.no{text-align:right}.no b{font-size:1.15rem;display:block}
+dl{display:grid;grid-template-columns:150px 1fr;gap:.55rem 1rem;margin:1.3rem 0}dt{color:#5b6b73;font-weight:600}dd{margin:0;font-weight:600}
+.amt{border:2px solid #0b5563;border-radius:12px;padding:1rem 1.2rem;display:flex;justify-content:space-between;align-items:center;margin:1rem 0}.amt b{font-size:2rem;color:#0b5563}
+table{width:100%;border-collapse:collapse;margin-top:.4rem}td{padding:.4rem 0;border-bottom:1px solid #e3e8ec}td:last-child{text-align:right;font-weight:600}
+.sig{display:flex;justify-content:space-between;margin-top:3rem;color:#5b6b73;font-size:.85rem}.sig span{border-top:1px solid #8a979d;padding-top:.3rem;min-width:170px;text-align:center}
+.void{position:absolute;inset:0;display:grid;place-items:center;font-size:6rem;font-weight:900;color:rgba(200,30,30,.22);transform:rotate(-20deg);pointer-events:none}
+.foot{margin-top:1.5rem;font-size:.8rem;color:#5b6b73;text-align:center}
+@media print{body{background:#fff}.bar{display:none}.rc{border:0;margin:0;max-width:none;padding:0}}
+</style></head><body>
+{% if not download %}<div class="bar"><button class="pri" onclick="window.print()">Print / Save as PDF</button><a href="?download=1">Download</a><a href="{{ back }}">← Back to fees</a></div>{% endif %}
+<main class="rc">{% if p.voided %}<div class="void">VOID</div>{% endif %}
+  <div class="hd"><div><h1>Onnesha</h1><small>Fee receipt · monthly class fee</small></div><div class="no"><b>{{ no }}</b><small>{{ p.paid_on|date:"j F Y" }}</small></div></div>
+  <dl><dt>Student</dt><dd>{{ name }}</dd><dt>Username</dt><dd>{{ u.username }}</dd>{% if batch %}<dt>Class</dt><dd>{{ batch }}</dd>{% endif %}{% if u.profile.phone %}<dt>Phone</dt><dd>{{ u.profile.phone }}</dd>{% endif %}
+    <dt>Fee for</dt><dd>{{ p.month|date:"F Y" }}</dd><dt>Method</dt><dd>{{ p.get_method_display }}{% if p.reference %} · {{ p.reference }}{% endif %}</dd></dl>
+  <div class="amt"><span>Amount received</span><b>৳{{ p.amount }}</b></div>
+  <table><tr><td>Monthly fee</td><td>৳{{ fee }}</td></tr><tr><td>Total paid for {{ p.month|date:"F Y" }}</td><td>৳{{ month_paid }}</td></tr><tr><td>Balance for the month</td><td>৳{{ left }}</td></tr></table>
+  {% if p.note %}<p><b>Note:</b> {{ p.note }}</p>{% endif %}
+  <div class="sig"><span>Received by {{ p.recorded_by.username|default:"—" }}</span><span>Guardian / student</span></div>
+  <p class="foot">Thank you. Please keep this receipt.</p>
+</main></body></html>

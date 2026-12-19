@@ -415,33 +415,82 @@ def _batches():
     return sorted(((f"{lv}-{yr or ''}", batch_label(lv, yr)) for lv, yr in pairs), key=lambda x: x[1])
 
 
+def _collect(request):
+    """Take a payment at the desk. A student with no fee yet gets one from this month on. Opens the receipt."""
+    u = one_student(request.POST.get("id"))
+    month = fees.parse_month(request.POST.get("month"), fees.first_of(timezone.localdate()))
+    back = request.get_full_path()
+    account = FeeAccount.objects.filter(user=u).first()
+    if not account or not account.monthly_fee:
+        fee_form = FeeAccountForm({"monthly_fee": request.POST.get("fee", ""), "start_month": f"{month:%Y-%m}"}, instance=account)
+        if not fee_form.is_valid() or not fee_form.cleaned_data["monthly_fee"]:
+            messages.error(request, f"{_name(u)}: enter the monthly fee first.")
+            return redirect(back)
+        acct = fee_form.save(commit=False)
+        acct.user = u
+        acct.save()
+    form = FeePaymentForm({"month": f"{month:%Y-%m}", "amount": request.POST.get("amount", ""), "paid_on": timezone.localdate().isoformat(),
+                           "method": request.POST.get("method", "cash"), "reference": request.POST.get("reference", ""),
+                           "note": request.POST.get("note", "")})
+    if not form.is_valid():
+        messages.error(request, f"{_name(u)}: " + " ".join(e for errs in form.errors.values() for e in errs))
+        return redirect(back)
+    pay = form.save(commit=False)
+    pay.user, pay.recorded_by = u, request.user
+    pay.save()
+    return redirect("panel_receipt", pk=pay.pk)
+
+
 @panel_view(roles.can_manage_users)
 def fee_dues(request):
-    """Who has paid, part-paid or not paid for one month."""
+    """Every student by class for one month: what they owe, what they paid, and a desk form to collect a payment."""
+    if request.method == "POST" and request.POST.get("do") == "collect":
+        return _collect(request)
     month = fees.parse_month(request.GET.get("month"), fees.first_of(timezone.localdate()))
-    want, q = request.GET.get("status", ""), request.GET.get("q", "").strip()
-    accts = (FeeAccount.objects.filter(monthly_fee__gt=0, start_month__lte=month, user__in=plain_students())
-             .select_related("user", "user__profile").order_by("user__username"))
-    batch = request.GET.get("batch", "")
+    want, q, batch = request.GET.get("status", ""), request.GET.get("q", "").strip(), request.GET.get("batch", "")
+    studs = plain_students().select_related("profile").order_by("profile__level", "-profile__batch_year", "first_name", "username")
     if "-" in batch:
         lv, _, yr = batch.partition("-")
-        accts = accts.filter(user__profile__level=lv, user__profile__batch_year=int(yr) if yr.isdigit() else None)
+        studs = studs.filter(profile__level=lv, profile__batch_year=int(yr) if yr.isdigit() else None)
     if q:
-        accts = accts.filter(Q(user__username__icontains=q) | Q(user__first_name__icontains=q) | Q(user__last_name__icontains=q))
-    got = dict(FeePayment.objects.filter(month=month, voided=False).values_list("user").annotate(s=Sum("amount")))
+        studs = studs.filter(Q(username__icontains=q) | Q(first_name__icontains=q) | Q(last_name__icontains=q) | Q(profile__phone__icontains=q))
+    studs = list(studs)
+    accts = {a.user_id: a for a in FeeAccount.objects.filter(user__in=studs)}
+    got = dict(FeePayment.objects.filter(month=month, voided=False, user__in=studs).values_list("user").annotate(s=Sum("amount")))
     rows, totals = [], {"fee": 0, "paid": 0}
-    for a in accts:
-        paid = got.get(a.user_id, 0)
-        st = fees.status(a.monthly_fee, paid, month)
-        totals["fee"] += a.monthly_fee
-        totals["paid"] += min(paid, a.monthly_fee)
+    for u in studs:
+        a = accts.get(u.pk)
+        paid = got.get(u.pk, 0)
+        charged = bool(a and a.monthly_fee and a.start_month <= month)
+        st = fees.status(a.monthly_fee, paid, month) if charged else ("nofee" if not (a and a.monthly_fee) else "notyet")
+        if charged:
+            totals["fee"] += a.monthly_fee
+            totals["paid"] += min(paid, a.monthly_fee)
         if not want or want == st:
-            rows.append({"a": a, "u": a.user, "name": _name(a.user), "batch": batch_of(a.user), "paid": paid, "left": max(a.monthly_fee - paid, 0), "status": st})
-    counts = {k: sum(1 for r in rows if r["status"] == k) for k in fees.LABELS}
+            rows.append({"u": u, "name": _name(u), "batch": batch_of(u) or "No class set", "fee": a.monthly_fee if a else 0, "paid": paid,
+                         "left": max(a.monthly_fee - paid, 0) if charged else 0, "status": st, "charged": charged})
     return render(request, "panel/fees.html", {"nav": nav(request), "section": "fees", "rows": rows, "month": month, "q": q, "want": want,
-                                                "totals": totals, "left": totals["fee"] - totals["paid"], "batch": batch, "batches": _batches(), "labels": fees.LABELS, "counts": counts,
+                                                "totals": totals, "left": totals["fee"] - totals["paid"], "batch": batch, "batches": _batches(),
+                                                "labels": {**fees.LABELS, "nofee": "No fee set"}, "methods": FeePayment.METHODS,
                                                 "prev": fees.parse_month(f"{month.year - (month.month == 1)}-{(month.month - 2) % 12 + 1}"),
                                                 "next": fees.next_month(month)})
+
+
+@panel_view(roles.can_manage_users)
+def fee_receipt(request, pk):
+    """A payment receipt to print (the browser can save it as PDF) or, with ?download=1, to download."""
+    pay = get_object_or_404(FeePayment.objects.select_related("user", "user__profile", "recorded_by"), pk=pk)
+    u = pay.user
+    account = FeeAccount.objects.filter(user=u).first()
+    month_paid = sum(p.amount for p in FeePayment.objects.filter(user=u, month=pay.month, voided=False))
+    resp = render(request, "panel/receipt.html", {"p": pay, "u": u, "name": _name(u), "batch": batch_of(u), "no": f"R{pay.pk:05d}",
+                                                    "fee": account.monthly_fee if account else 0, "month_paid": month_paid,
+                                                    "left": max((account.monthly_fee if account else 0) - month_paid, 0),
+                                                    "back": reverse("panel_fees") + f"?month={pay.month:%Y-%m}",
+                                                    "download": request.GET.get("download") == "1"})
+    if request.GET.get("download") == "1":
+        resp["Content-Disposition"] = f'attachment; filename="receipt-R{pay.pk:05d}.html"'
+    return resp
 
 
 @panel_view(roles.can_manage_users)

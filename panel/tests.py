@@ -215,3 +215,30 @@ class FeesAndMarks(PanelBase):
         self.assertIn("Monthly 1", html)
         self.assertNotIn("৳500", html)     # the fee never reaches the student's profile
         self.assertNotIn("৳৫০০", html)
+
+
+class FeeDesk(PanelBase):
+    def test_every_student_is_listed_and_collecting_opens_a_receipt(self):
+        from exams.models import FeePayment, Profile
+        Profile.objects.update_or_create(user=self.student, defaults={"level": "ssc", "batch_year": 2029})
+        self.client.force_login(self.adm)
+        html = self.client.get(reverse("panel_fees")).content.decode()
+        self.assertIn("s1", html)                      # listed although no fee is set
+        self.assertIn("SSC 29", html)
+        r = self.client.post(reverse("panel_fees"), {"do": "collect", "id": self.student.pk, "month": "2026-12", "fee": 800, "amount": 800, "method": "cash"})
+        pay = FeePayment.objects.get()
+        self.assertRedirects(r, reverse("panel_receipt", args=[pay.pk]), fetch_redirect_response=False)
+        self.assertEqual(self.student.fee_account.monthly_fee, 800)
+        rec = self.client.get(reverse("panel_receipt", args=[pay.pk]))
+        self.assertContains(rec, f"R{pay.pk:05d}")
+        self.assertIn("attachment", self.client.get(reverse("panel_receipt", args=[pay.pk]) + "?download=1")["Content-Disposition"])
+
+    def test_missing_fee_collects_nothing_and_receipts_are_admin_only(self):
+        from exams.models import FeePayment
+        self.client.force_login(self.adm)
+        self.client.post(reverse("panel_fees"), {"do": "collect", "id": self.student.pk, "month": "2026-12", "amount": 500})
+        self.assertFalse(FeePayment.objects.exists())
+        pay = FeePayment.objects.create(user=self.student, month="2026-12-01", amount=5)
+        for who in (self.teacher, self.student):
+            self.client.force_login(who)
+            self.assertEqual(self.client.get(reverse("panel_receipt", args=[pay.pk])).status_code, 403)
