@@ -265,8 +265,11 @@ def students(request):
     qs = (User.objects.filter(is_superuser=False, is_staff=False, groups__isnull=True)
           .annotate(tests=Count("exams", distinct=True), premium=Exists(live)).order_by("-date_joined"))
     q, plan = request.GET.get("q", "").strip(), request.GET.get("plan", "")
-    if q:
-        qs = qs.filter(Q(username__icontains=q) | Q(email__icontains=q) | Q(first_name__icontains=q) | Q(last_name__icontains=q))
+    qs = search_students(qs, q)
+    batch = request.GET.get("batch", "")
+    if "-" in batch:
+        lv, _, yr = batch.partition("-")
+        qs = qs.filter(profile__level=lv, profile__batch_year=int(yr) if yr.isdigit() else None)
     if plan in ("premium", "free"):
         qs = qs.filter(premium=(plan == "premium"))
     pg = page(request, qs, 30)
@@ -274,7 +277,7 @@ def students(request):
     until = {s.user_id: s.ends_at for s in Subscription.objects.filter(user__in=rows, status=Subscription.ACTIVE, ends_at__gt=now).order_by("ends_at")}
     for u in rows:
         u.premium_until = until.get(u.pk)
-    return render(request, "panel/students.html", {"nav": nav(request), "page": pg, "rows": rows, "q": q, "plan_f": plan, "section": "students",
+    return render(request, "panel/students.html", {"nav": nav(request), "page": pg, "rows": rows, "q": q, "plan_f": plan, "batch": batch, "batches": _batches(), "section": "students",
                                                     "n_premium": Subscription.objects.filter(status=Subscription.ACTIVE, ends_at__gt=now).values("user").distinct().count()})
 
 
@@ -351,6 +354,16 @@ def _name(u):
     return u.get_full_name() or u.username
 
 
+def search_students(qs, q):
+    """Match a name, username, e-mail or phone, or a student ID (the account number shown as 'ID 12')."""
+    q = q.strip().lstrip("#")
+    if not q:
+        return qs
+    cond = (Q(username__icontains=q) | Q(first_name__icontains=q) | Q(last_name__icontains=q) | Q(email__icontains=q)
+            | Q(profile__phone__icontains=q))
+    return qs.filter(cond | Q(pk=int(q))) if q.isdigit() else qs.filter(cond)
+
+
 LEVEL_SHORT = {"c6": "Class 6", "c7": "Class 7", "c8": "Class 8", "ssc": "SSC", "dakhil": "Dakhil", "hsc": "HSC", "alim": "Alim"}
 
 
@@ -403,7 +416,8 @@ def student_detail(request, pk):
         return redirect("panel_student", pk=u.pk)
     marks = Mark.objects.filter(user=u).select_related("assessment").order_by("-assessment__date")
     return render(request, "panel/student_detail.html", {
-        "nav": nav(request), "section": "students", "s": u, "name": _name(u), "batch": batch_of(u), "account": account, "plan_form": plan_form,
+        "nav": nav(request), "section": "students", "s": u, "name": _name(u), "batch": batch_of(u), "prof": _prof(u),
+        "premium_until": getattr(plans.active_subscription(u), "ends_at", None), "n_exams": u.exams.filter(submitted_at__isnull=False).count(), "account": account, "plan_form": plan_form,
         "pay_form": pay_form, "ledger": ledger, "owed": fees.owed(ledger), "labels": fees.LABELS,
         "history": u.fee_payments.select_related("recorded_by")[:60], "marks": marks})
 
@@ -452,9 +466,7 @@ def fee_dues(request):
     if "-" in batch:
         lv, _, yr = batch.partition("-")
         studs = studs.filter(profile__level=lv, profile__batch_year=int(yr) if yr.isdigit() else None)
-    if q:
-        studs = studs.filter(Q(username__icontains=q) | Q(first_name__icontains=q) | Q(last_name__icontains=q) | Q(profile__phone__icontains=q))
-    studs = list(studs)
+    studs = list(search_students(studs, q))
     accts = {a.user_id: a for a in FeeAccount.objects.filter(user__in=studs)}
     got = dict(FeePayment.objects.filter(month=month, voided=False, user__in=studs).values_list("user").annotate(s=Sum("amount")))
     rows, totals = [], {"fee": 0, "paid": 0}

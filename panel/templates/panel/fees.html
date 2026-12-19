@@ -10,10 +10,10 @@
 <form method="get" class="pfilters"><input type="month" name="month" value="{{ month|date:'Y-m' }}" onchange="this.form.submit()">
   <select name="batch" onchange="this.form.submit()"><option value="">All classes</option>{% for v, l in batches %}<option value="{{ v }}" {% if v == batch %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
   <select name="status" onchange="this.form.submit()"><option value="">Any status</option>{% for k, l in labels.items %}<option value="{{ k }}" {% if k == want %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
-  <input type="search" name="q" value="{{ q }}" placeholder="Search name, username or phone…"><button class="btn">Filter</button></form>
+  <input type="search" name="q" value="{{ q }}" placeholder="Search name, username, ID or phone…"><button class="btn">Filter</button></form>
 <div class="pcard flush"><table class="ptable"><thead><tr><th>Student</th><th>Fee</th><th>Paid</th><th>Left</th><th>Status</th><th>Collect fee</th></tr></thead><tbody>
 {% for r in rows %}{% ifchanged r.batch %}<tr class="pgrp"><td colspan="6">{{ r.batch }}</td></tr>{% endifchanged %}
-<tr><td><a href="{% url 'panel_student' r.u.pk %}"><b>{{ r.name }}</b></a><small>{{ r.u.username }}{% if r.u.profile.phone %} · {{ r.u.profile.phone }}{% endif %}</small></td>
+<tr><td><a href="{% url 'panel_student' r.u.pk %}"><b>{{ r.name }}</b></a><small>ID {{ r.u.pk }} · {{ r.u.username }}{% if r.u.profile.phone %} · {{ r.u.profile.phone }}{% endif %}</small></td>
   <td>{% if r.fee %}৳{{ r.fee }}{% else %}—{% endif %}</td><td>{% if r.charged %}৳{{ r.paid }}{% else %}—{% endif %}</td><td>{% if r.charged %}৳{{ r.left }}{% else %}—{% endif %}</td>
   <td><span class="pst {% if r.status == 'paid' %}approved{% elif r.status == 'overdue' %}off{% elif r.status == 'partial' %}draft{% endif %}">{% if r.status == 'nofee' %}No fee set{% elif r.status == 'notyet' %}Not started{% else %}{{ r.status|capfirst }}{% endif %}</span></td>
   <td><details class="pcollect"><summary class="btn sm {% if r.left or not r.fee %}pri{% endif %}">{% if r.left or not r.fee %}Collect{% else %}Add payment{% endif %}</summary>

@@ -4,6 +4,15 @@
   <p class="muted">{{ s.username }}{% if s.email %} · {{ s.email }}{% endif %}{% if batch %} · {{ batch }}{% endif %}{% if s.profile.phone %} · {{ s.profile.phone }}{% endif %}</p></div>
   {% if account and account.monthly_fee %}<span class="pst lg {% if owed %}off{% else %}approved{% endif %}">{% if owed %}Owes ৳{{ owed }}{% else %}All paid{% endif %}</span>{% endif %}</header>
 
+<div class="pcard" style="margin-bottom:1.1rem"><h2>Profile</h2>
+  <dl class="pprof"><div><dt>Student ID</dt><dd>{{ s.pk }}</dd></div><div><dt>Username</dt><dd>{{ s.username }}</dd></div><div><dt>Email</dt><dd>{{ s.email|default:"—" }}</dd></div>
+    <div><dt>Phone</dt><dd>{{ prof.phone|default:"—" }}</dd></div><div><dt>Class</dt><dd>{{ batch|default:"—" }}{% if prof.division %} · {{ prof.get_division_display }}{% endif %}</dd></div>
+    <div><dt>School / college</dt><dd>{{ prof.institution|default:"—" }}</dd></div><div><dt>Gender</dt><dd>{{ prof.get_gender_display|default:"—" }}</dd></div><div><dt>Date of birth</dt><dd>{% if prof.birth_date %}{{ prof.birth_date|date:"j F Y" }}{% else %}—{% endif %}</dd></div>
+    <div class="wide"><dt>Address</dt><dd>{{ prof.address|default:"—" }}</dd></div><div><dt>Preparing for</dt><dd>{{ prof.target|default:"—" }}</dd></div>
+    <div><dt>Plan</dt><dd>{% if premium_until %}Premium until {{ premium_until|date:"j M Y" }}{% else %}Free{% endif %}</dd></div><div><dt>Tests taken</dt><dd>{{ n_exams }}</dd></div>
+    <div><dt>Joined</dt><dd>{{ s.date_joined|date:"j M Y" }}</dd></div><div><dt>Last sign-in</dt><dd>{% if s.last_login %}{{ s.last_login|date:"j M Y" }}{% else %}Never{% endif %}</dd></div>
+    <div><dt>Account</dt><dd>{% if s.is_active %}Active{% else %}Disabled{% endif %}</dd></div></dl></div>
+
 <div class="pplan">
 <form method="post" class="pcard narrow" autocomplete="off">{% csrf_token %}<input type="hidden" name="do" value="plan"><h2>Monthly fee</h2>
   {% if plan_form.non_field_errors %}<div class="perr">{{ plan_form.non_field_errors }}</div>{% endif %}

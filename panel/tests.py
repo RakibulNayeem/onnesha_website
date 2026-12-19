@@ -242,3 +242,23 @@ class FeeDesk(PanelBase):
         for who in (self.teacher, self.student):
             self.client.force_login(who)
             self.assertEqual(self.client.get(reverse("panel_receipt", args=[pay.pk])).status_code, 403)
+
+
+class FindStudents(PanelBase):
+    def test_search_by_id_name_and_class_and_full_profile(self):
+        from exams.models import Profile
+        Profile.objects.update_or_create(user=self.student, defaults={"level": "hsc", "batch_year": 2028, "phone": "01700000000", "institution": "Dhaka College"})
+        other = person("zed")
+        Profile.objects.update_or_create(user=other, defaults={"level": "ssc", "batch_year": 2029})
+        self.client.force_login(self.adm)
+        for page in ("panel_fees", "panel_students"):
+            url = reverse(page)
+            by_id = self.client.get(url, {"q": str(self.student.pk)}).content.decode()
+            self.assertIn("s1", by_id); self.assertNotIn(">zed<", by_id)
+            by_name = self.client.get(url, {"q": "zed"}).content.decode()
+            self.assertIn("zed", by_name); self.assertNotIn("<b>s1</b>", by_name)
+            by_class = self.client.get(url, {"batch": "hsc-2028"}).content.decode()
+            self.assertIn("s1", by_class); self.assertNotIn("zed", by_class)
+        prof = self.client.get(reverse("panel_student", args=[self.student.pk])).content.decode()
+        for bit in ("Dhaka College", "01700000000", "HSC 28", f"Student ID"):
+            self.assertIn(bit, prof)

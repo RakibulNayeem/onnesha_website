@@ -1,12 +1,13 @@
 {% extends "panel/base.html" %}{% block title %}Students{% endblock %}
 {% block body %}
 <header class="phead"><div><h1>Students</h1><p class="muted">Everyone who signed up as a student, with their plan. Give or end Premium for anyone here. {{ n_premium }} Premium right now.</p></div></header>
-<form method="get" class="pfilters"><input type="search" name="q" value="{{ q }}" placeholder="Search name, username or email…">
+<form method="get" class="pfilters"><input type="search" name="q" value="{{ q }}" placeholder="Search name, username, ID, email or phone…">
+  <select name="batch" onchange="this.form.submit()"><option value="">All classes</option>{% for v, l in batches %}<option value="{{ v }}" {% if v == batch %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
   <select name="plan" onchange="this.form.submit()"><option value="">Any plan</option><option value="premium" {% if plan_f == 'premium' %}selected{% endif %}>Premium</option><option value="free" {% if plan_f == 'free' %}selected{% endif %}>Free</option></select>
-  <button class="btn">Filter</button>{% if q or plan_f %}<a class="btn flat" href="{% url 'panel_students' %}">Clear</a>{% endif %}</form>
+  <button class="btn">Filter</button>{% if q or plan_f or batch %}<a class="btn flat" href="{% url 'panel_students' %}">Clear</a>{% endif %}</form>
 <div class="pcard flush"><table class="ptable"><thead><tr><th>Student</th><th>Plan</th><th>Tests</th><th>Joined</th><th>Change plan</th></tr></thead><tbody>
 {% for u in rows %}<tr>
-  <td><a href="{% url 'panel_student' u.pk %}"><b>{{ u.username }}</b></a>{% if u.get_full_name %} <span class="muted">· {{ u.get_full_name }}</span>{% endif %}<small>{{ u.email|default:"no email" }}{% if not u.is_active %} · disabled{% endif %}</small></td>
+  <td><a href="{% url 'panel_student' u.pk %}"><b>{{ u.username }}</b></a>{% if u.get_full_name %} <span class="muted">· {{ u.get_full_name }}</span>{% endif %}<small>ID {{ u.pk }} · {{ u.email|default:"no email" }}{% if not u.is_active %} · disabled{% endif %}</small></td>
   <td>{% if u.premium %}<span class="pst approved">Premium</span><small>until {{ u.premium_until|date:"j M Y" }}</small>{% else %}<span class="pst">Free</span>{% endif %}</td>
   <td>{{ u.tests }}</td><td>{{ u.date_joined|date:"j M Y" }}</td>
   <td><form method="post" class="pplanform">{% csrf_token %}<input type="hidden" name="id" value="{{ u.pk }}">
@@ -14,5 +15,5 @@
     <button class="btn sm pri" name="do" value="grant">{% if u.premium %}Extend{% else %}Give Premium{% endif %}</button>
     {% if u.premium %}<button class="btn sm danger" name="do" value="revoke" onclick="return confirm('Move {{ u.username|escapejs }} back to Free?')">Make Free</button>{% endif %}</form></td></tr>
 {% empty %}<tr><td colspan="5" class="pempty muted">No students match.</td></tr>{% endfor %}</tbody></table></div>
-{% if page.paginator.num_pages > 1 %}<nav class="ppager">{% if page.has_previous %}<a class="btn sm" href="?q={{ q }}&plan={{ plan_f }}&page={{ page.previous_page_number }}">← Previous</a>{% endif %}<span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>{% if page.has_next %}<a class="btn sm" href="?q={{ q }}&plan={{ plan_f }}&page={{ page.next_page_number }}">Next →</a>{% endif %}</nav>{% endif %}
+{% if page.paginator.num_pages > 1 %}<nav class="ppager">{% if page.has_previous %}<a class="btn sm" href="?q={{ q }}&plan={{ plan_f }}&batch={{ batch }}&page={{ page.previous_page_number }}">← Previous</a>{% endif %}<span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>{% if page.has_next %}<a class="btn sm" href="?q={{ q }}&plan={{ plan_f }}&batch={{ batch }}&page={{ page.next_page_number }}">Next →</a>{% endif %}</nav>{% endif %}
 {% endblock %}

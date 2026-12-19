@@ -140,3 +140,5 @@
 .pcollect form{display:grid;gap:.5rem;margin-top:.6rem;min-width:240px;padding:.8rem;border:1px solid var(--pline,var(--line));border-radius:10px;background:var(--pcard,var(--card))}
 .pcollect label{display:grid;gap:.2rem;font-size:.78rem;font-weight:700;color:var(--muted)}
 .pcollect input,.pcollect select{border:1.5px solid var(--pline,var(--line));border-radius:8px;padding:.4rem .55rem;background:var(--pcard,var(--card));color:var(--ink);font:inherit;font-size:.9rem}
+.pprof{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:.9rem 1.4rem;margin:0}.pprof div{min-width:0}.pprof .wide{grid-column:1/-1}
+.pprof dt{font-size:.72rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}.pprof dd{margin:.1rem 0 0;font-weight:600;overflow-wrap:anywhere}
