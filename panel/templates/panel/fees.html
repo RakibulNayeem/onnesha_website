@@ -1,0 +1,20 @@
+{% extends "panel/base.html" %}{% block title %}Class fees{% endblock %}
+{% block body %}
+<header class="phead"><div><h1>Class fees</h1><p class="muted">Monthly offline class fees, separate from Premium. Who has paid for {{ month|date:"F Y" }}. Open a student to set their fee and record a payment. Only Admins see this.</p></div>
+  <div class="pbtns" style="margin:0"><a class="btn sm" href="?month={{ prev|date:'Y-m' }}&batch={{ batch }}">← {{ prev|date:"M Y" }}</a><a class="btn sm" href="?month={{ next|date:'Y-m' }}&batch={{ batch }}">{{ next|date:"M Y" }} →</a></div></header>
+<div class="pstats">
+  <div class="pstat"><span>Expected</span><b>৳{{ totals.fee }}</b></div>
+  <div class="pstat ok"><span>Collected</span><b>৳{{ totals.paid }}</b></div>
+  <div class="pstat warn"><span>Still to collect</span><b>৳{{ left }}</b></div>
+</div>
+<form method="get" class="pfilters"><input type="month" name="month" value="{{ month|date:'Y-m' }}" onchange="this.form.submit()">
+  <select name="batch" onchange="this.form.submit()"><option value="">All batches</option>{% for v, l in batches %}<option value="{{ v }}" {% if v == batch %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  <select name="status" onchange="this.form.submit()"><option value="">Any status</option>{% for k, l in labels.items %}<option value="{{ k }}" {% if k == want %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  <input type="search" name="q" value="{{ q }}" placeholder="Search student…"><button class="btn">Filter</button></form>
+<div class="pcard flush"><table class="ptable"><thead><tr><th>Student</th><th>Batch</th><th>Fee</th><th>Paid</th><th>Left</th><th>Status</th><th></th></tr></thead><tbody>
+{% for r in rows %}<tr><td><a href="{% url 'panel_student' r.u.pk %}"><b>{{ r.name }}</b></a><small>{{ r.u.username }}</small></td><td>{{ r.batch|default:"—" }}</td>
+  <td>৳{{ r.a.monthly_fee }}</td><td>৳{{ r.paid }}</td><td>৳{{ r.left }}</td>
+  <td><span class="pst {% if r.status == 'paid' %}approved{% elif r.status == 'overdue' %}off{% elif r.status == 'partial' %}draft{% endif %}">{{ r.status|capfirst }}</span></td>
+  <td class="r"><a class="btn sm" href="{% url 'panel_student' r.u.pk %}">{% if r.left %}Record payment{% else %}Open{% endif %}</a></td></tr>
+{% empty %}<tr><td colspan="7" class="pempty muted">No students owe a fee for this month. Set a monthly fee on a student's page first.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

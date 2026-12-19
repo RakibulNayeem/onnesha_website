@@ -3,7 +3,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
 
 from exams import roles
-from exams.models import Chapter, PremiumPlan, Question, Source, Subject, Track
+from exams.models import Assessment, Chapter, FeeAccount, FeePayment, PremiumPlan, Question, Source, Subject, Track
 
 User = get_user_model()
 PARTS = range(1, 5)          # a creative question has up to four parts (ক খ গ ঘ)
@@ -137,4 +137,50 @@ class PremiumPlanForm(forms.ModelForm):
         d = super().clean()
         if d.get("offer_on") and d.get("price") is not None and d.get("original_price") is not None and d["price"] >= d["original_price"]:
             self.add_error("price", "The offer price must be lower than the original price.")
+        return d
+
+
+def _month_field(label):
+    return forms.DateField(label=label, input_formats=["%Y-%m"], widget=forms.DateInput(format="%Y-%m", attrs={"type": "month"}))
+
+
+class FeeAccountForm(forms.ModelForm):
+    start_month = _month_field("First month charged")
+
+    class Meta:
+        model = FeeAccount
+        fields = ["monthly_fee", "start_month", "note"]
+
+    def clean_start_month(self):
+        return self.cleaned_data["start_month"].replace(day=1)
+
+
+class FeePaymentForm(forms.ModelForm):
+    month = _month_field("For month")
+
+    class Meta:
+        model = FeePayment
+        fields = ["month", "amount", "paid_on", "method", "reference", "note"]
+        widgets = {"paid_on": forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"})}
+
+    def clean_month(self):
+        return self.cleaned_data["month"].replace(day=1)
+
+
+class AssessmentForm(forms.ModelForm):
+    class Meta:
+        model = Assessment
+        fields = ["name", "subject", "date", "total", "pass_marks", "level", "batch_year", "published"]
+        widgets = {"date": forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"})}
+        labels = {"batch_year": "Batch year (exam year)"}
+        help_texts = {"batch_year": "E.g. 2029 for SSC 29 (class 9), 2028 for SSC 28 (class 10) or HSC 28 (class 11). Empty: every year."}
+
+    def clean(self):
+        d = super().clean()
+        if d.get("total") is not None and d["total"] < 1:
+            self.add_error("total", "Total marks must be at least 1.")
+        if d.get("pass_marks") is not None and d.get("total") and d["pass_marks"] > d["total"]:
+            self.add_error("pass_marks", "Pass marks cannot be more than the total.")
+        if self.instance.pk and d.get("total") and self.instance.marks.filter(score__gt=d["total"]).exists():
+            self.add_error("total", "Some entered marks are above this total. Fix those marks first.")
         return d

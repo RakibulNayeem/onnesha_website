@@ -1,0 +1,16 @@
+{% extends "panel/base.html" %}{% block title %}{{ a.name }}{% endblock %}
+{% block body %}
+<header class="phead"><div><div class="crumbs"><a href="{% url 'panel_assessments' %}">Marks</a></div><h1>{{ a.name }}</h1>
+  <p class="muted">{{ a.subject }}{% if a.subject %} · {% endif %}{{ a.date|date:"j M Y" }} · out of {{ a.total }}{% if a.pass_marks %} · pass {{ a.pass_marks }}{% endif %} · {{ a.get_level_display|default:"all classes" }}{% if a.batch_year %} {{ a.batch_year }}{% endif %}</p></div>
+  <div class="pbtns" style="margin:0"><a class="btn sm" href="{% url 'panel_assessment_edit' a.pk %}">Edit test</a>
+  <form method="post">{% csrf_token %}<input type="hidden" name="do" value="{% if a.published %}unpublish{% else %}publish{% endif %}"><button class="btn sm {% if not a.published %}pri{% endif %}">{% if a.published %}Unpublish{% else %}Publish to students{% endif %}</button></form></div></header>
+{% if errors %}<div class="perr"><b>Nothing was saved.</b><ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+<form method="post">{% csrf_token %}
+<div class="pcard flush"><table class="ptable"><thead><tr><th>Student</th><th>Batch</th><th style="width:130px">Marks / {{ a.total }}</th><th>Absent</th><th>Remark</th></tr></thead><tbody>
+{% for r in rows %}<tr><td><a href="{% url 'panel_student' r.u.pk %}">{{ r.name }}</a><small>{{ r.u.username }}</small></td><td>{{ r.batch|default:"—" }}</td>
+  <td><input type="text" inputmode="decimal" name="score_{{ r.u.pk }}" value="{{ r.score }}" aria-label="Marks for {{ r.name }}" style="width:100%"></td>
+  <td><input type="checkbox" name="absent_{{ r.u.pk }}" {% if r.absent %}checked{% endif %} aria-label="Absent"></td>
+  <td><input type="text" name="remark_{{ r.u.pk }}" value="{{ r.remark }}" maxlength="200" style="width:100%"></td></tr>
+{% empty %}<tr><td colspan="5" class="pempty muted">No students match this test's class and batch year.</td></tr>{% endfor %}</tbody></table></div>
+{% if rows %}<div class="pbtns"><button class="btn pri">Save marks</button></div>{% endif %}</form>
+{% endblock %}

@@ -15,7 +15,7 @@ from django.utils import timezone
 
 from . import roles
 from .i18n import tr
-from . import activity, friends as fr, plans
+from . import activity, friends as fr, marks, plans
 from .forms import ExamForm, PaymentForm, ProfileForm
 User = get_user_model()
 from .models import Chapter, Exam, ExamQuestion, Friendship, PaymentProof, Profile, Question, Source, Subject, Subscription, Track
@@ -559,7 +559,7 @@ def profile(request):
     return render(request, "exams/profile.html", {
         "form": form, "role": roles.label(request.user), "role_key": roles.role(request.user),
         "n_exams": done.count(), "accuracy": round(100 * totals["right"] / totals["n"]) if totals["n"] else 0,
-        "can_panel": request.user.is_staff,
+        "can_panel": request.user.is_staff, "marks": marks.report(request.user),
         "premium_until": getattr(plans.active_subscription(request.user), "ends_at", None),
         "is_premium": plans.is_premium(request.user), "exams_left": plans.exams_left(request.user) or 0,
         "price": plans.pricing()[0],

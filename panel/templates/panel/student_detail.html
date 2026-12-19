@@ -1,0 +1,38 @@
+{% extends "panel/base.html" %}{% block title %}{{ name }}{% endblock %}
+{% block body %}
+<header class="phead"><div><div class="crumbs"><a href="{% url 'panel_students' %}">Students</a></div><h1>{{ name }}</h1>
+  <p class="muted">{{ s.username }}{% if s.email %} · {{ s.email }}{% endif %}{% if batch %} · {{ batch }}{% endif %}{% if s.profile.phone %} · {{ s.profile.phone }}{% endif %}</p></div>
+  {% if account and account.monthly_fee %}<span class="pst lg {% if owed %}off{% else %}approved{% endif %}">{% if owed %}Owes ৳{{ owed }}{% else %}All paid{% endif %}</span>{% endif %}</header>
+
+<div class="pplan">
+<form method="post" class="pcard narrow" autocomplete="off">{% csrf_token %}<input type="hidden" name="do" value="plan"><h2>Monthly fee</h2>
+  {% if plan_form.non_field_errors %}<div class="perr">{{ plan_form.non_field_errors }}</div>{% endif %}
+  <div class="prow2">{% include "panel/_field.html" with f=plan_form.monthly_fee %}{% include "panel/_field.html" with f=plan_form.start_month %}</div>
+  {% include "panel/_field.html" with f=plan_form.note %}
+  <div class="pbtns"><button class="btn pri">Save fee</button></div></form>
+{% if account %}
+<form method="post" class="pcard narrow" autocomplete="off">{% csrf_token %}<input type="hidden" name="do" value="pay"><h2>Record a payment</h2>
+  {% if pay_form.non_field_errors %}<div class="perr">{{ pay_form.non_field_errors }}</div>{% endif %}
+  <div class="prow2">{% include "panel/_field.html" with f=pay_form.month %}{% include "panel/_field.html" with f=pay_form.amount %}</div>
+  <div class="prow2">{% include "panel/_field.html" with f=pay_form.paid_on %}{% include "panel/_field.html" with f=pay_form.method %}</div>
+  {% include "panel/_field.html" with f=pay_form.reference %}{% include "panel/_field.html" with f=pay_form.note %}
+  <div class="pbtns"><button class="btn pri">Record payment</button></div></form>
+{% endif %}</div>
+
+{% if ledger %}<div class="pcard flush" style="margin-top:1.1rem"><table class="ptable"><thead><tr><th>Month</th><th>Fee</th><th>Paid</th><th>Left</th><th>Status</th></tr></thead><tbody>
+{% for r in ledger %}<tr><td>{{ r.month|date:"F Y" }}</td><td>৳{{ r.fee }}</td><td>৳{{ r.paid }}</td><td>৳{{ r.left }}</td>
+  <td><span class="pst {% if r.status == 'paid' %}approved{% elif r.status == 'overdue' %}off{% elif r.status == 'partial' %}draft{% endif %}">{{ r.status|capfirst }}</span></td></tr>{% endfor %}</tbody></table></div>{% endif %}
+
+{% if history %}<h2 style="margin:1.4rem 0 .6rem;font-size:1.05rem">Payment history</h2>
+<div class="pcard flush"><table class="ptable"><thead><tr><th>For</th><th>Amount</th><th>Received</th><th>Method</th><th>Recorded by</th><th></th></tr></thead><tbody>
+{% for p in history %}<tr {% if p.voided %}style="opacity:.55;text-decoration:line-through"{% endif %}><td>{{ p.month|date:"M Y" }}</td><td>৳{{ p.amount }}</td>
+  <td>{{ p.paid_on|date:"j M Y" }}<small>{{ p.reference }}{% if p.note %} {{ p.note }}{% endif %}</small></td><td>{{ p.get_method_display }}</td><td>{{ p.recorded_by.username|default:"—" }}</td>
+  <td class="r"><form method="post">{% csrf_token %}<input type="hidden" name="do" value="void"><input type="hidden" name="id" value="{{ p.pk }}">
+    <button class="btn sm {% if not p.voided %}danger{% endif %}" {% if not p.voided %}onclick="return confirm('Void this payment? It will stop counting.')"{% endif %}>{% if p.voided %}Restore{% else %}Void{% endif %}</button></form></td></tr>{% endfor %}</tbody></table></div>{% endif %}
+
+<h2 style="margin:1.4rem 0 .6rem;font-size:1.05rem">Marks</h2>
+<div class="pcard flush"><table class="ptable"><thead><tr><th>Test</th><th>Date</th><th>Marks</th><th>Shown to student</th></tr></thead><tbody>
+{% for m in marks %}<tr><td><a href="{% url 'panel_marks' m.assessment.pk %}">{{ m.assessment.name }}</a><small>{{ m.assessment.subject }}</small></td><td>{{ m.assessment.date|date:"j M Y" }}</td>
+  <td>{% if m.absent %}Absent{% elif m.score is not None %}{{ m.score|floatformat:"-2" }} / {{ m.assessment.total }}{% else %}—{% endif %}</td><td>{% if m.assessment.published %}Yes{% else %}Not yet{% endif %}</td></tr>
+{% empty %}<tr><td colspan="4" class="pempty muted">No marks entered yet.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

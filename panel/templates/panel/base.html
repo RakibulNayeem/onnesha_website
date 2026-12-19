@@ -28,6 +28,8 @@
     {% if nav.can_users %}<div class="pgroup">People</div>
     <a href="{% url 'panel_users' %}" class="{% if section == 'users' %}on{% endif %}"><i class="bi bi-people"></i>Users &amp; roles</a>
     <a href="{% url 'panel_students' %}" class="{% if section == 'students' %}on{% endif %}"><i class="bi bi-mortarboard"></i>Students</a>
+    <a href="{% url 'panel_fees' %}" class="{% if section == 'fees' %}on{% endif %}"><i class="bi bi-cash-coin"></i>Class fees</a>
+    <a href="{% url 'panel_assessments' %}" class="{% if section == 'marks' %}on{% endif %}"><i class="bi bi-clipboard-data"></i>Marks</a>
     <a href="{% url 'panel_pricing' %}" class="{% if section == 'pricing' %}on{% endif %}"><i class="bi bi-tag"></i>Pricing</a>
     <a href="{% url 'panel_payments' %}" class="{% if section == 'payments' %}on{% endif %}"><i class="bi bi-gem"></i>Premium payments{% if nav.pending_payments %} <span class="pcount">{{ nav.pending_payments }}</span>{% endif %}</a>{% endif %}
   </nav>

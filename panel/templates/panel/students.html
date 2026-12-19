@@ -6,7 +6,7 @@
   <button class="btn">Filter</button>{% if q or plan_f %}<a class="btn flat" href="{% url 'panel_students' %}">Clear</a>{% endif %}</form>
 <div class="pcard flush"><table class="ptable"><thead><tr><th>Student</th><th>Plan</th><th>Tests</th><th>Joined</th><th>Change plan</th></tr></thead><tbody>
 {% for u in rows %}<tr>
-  <td><b>{{ u.username }}</b>{% if u.get_full_name %} <span class="muted">· {{ u.get_full_name }}</span>{% endif %}<small>{{ u.email|default:"no email" }}{% if not u.is_active %} · disabled{% endif %}</small></td>
+  <td><a href="{% url 'panel_student' u.pk %}"><b>{{ u.username }}</b></a>{% if u.get_full_name %} <span class="muted">· {{ u.get_full_name }}</span>{% endif %}<small>{{ u.email|default:"no email" }}{% if not u.is_active %} · disabled{% endif %}</small></td>
   <td>{% if u.premium %}<span class="pst approved">Premium</span><small>until {{ u.premium_until|date:"j M Y" }}</small>{% else %}<span class="pst">Free</span>{% endif %}</td>
   <td>{{ u.tests }}</td><td>{{ u.date_joined|date:"j M Y" }}</td>
   <td><form method="post" class="pplanform">{% csrf_token %}<input type="hidden" name="id" value="{{ u.pk }}">

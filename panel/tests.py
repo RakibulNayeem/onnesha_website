@@ -159,3 +159,59 @@ class Users(PanelBase):
     def test_nobody_edits_their_own_role_here(self):
         self.client.force_login(self.adm)
         self.assertEqual(self.client.get(reverse("panel_user_edit", args=[self.adm.pk])).status_code, 302)
+
+
+class FeesAndMarks(PanelBase):
+    def setUp(self):
+        super().setUp()
+        from datetime import date
+        from exams.models import Assessment, FeeAccount, Profile
+        self.month = date.today().replace(day=1)
+        FeeAccount.objects.create(user=self.student, monthly_fee=500, start_month=self.month)
+        Profile.objects.update_or_create(user=self.student, defaults={"level": "ssc", "batch_year": 2029})
+        self.test = Assessment.objects.create(name="Monthly 1", total=50, level="ssc", batch_year=2029)
+
+    def test_only_admins_reach_fees_and_marks(self):
+        urls = [reverse("panel_fees"), reverse("panel_student", args=[self.student.pk]), reverse("panel_assessments"),
+                reverse("panel_marks", args=[self.test.pk])]
+        for who in (self.teacher, self.mod, self.student):
+            self.client.force_login(who)
+            for u in urls:
+                self.assertEqual(self.client.get(u).status_code, 403, (who, u))
+        self.client.logout()
+        for u in urls:
+            self.assertEqual(self.client.get(u).status_code, 302)
+        self.client.force_login(self.adm)
+        for u in urls:
+            self.assertEqual(self.client.get(u).status_code, 200, u)
+
+    def test_payment_status_follows_payments_and_void(self):
+        self.client.force_login(self.adm)
+        url = reverse("panel_student", args=[self.student.pk])
+        self.client.post(url, {"do": "pay", "month": f"{self.month:%Y-%m}", "amount": 200, "paid_on": f"{self.month:%Y-%m-%d}", "method": "cash"})
+        self.assertIn("Partial", self.client.get(reverse("panel_fees")).content.decode())
+        self.client.post(url, {"do": "pay", "month": f"{self.month:%Y-%m}", "amount": 300, "paid_on": f"{self.month:%Y-%m-%d}", "method": "bkash"})
+        self.assertIn("Paid", self.client.get(reverse("panel_fees")).content.decode())
+        pay = self.student.fee_payments.first()
+        self.client.post(url, {"do": "void", "id": pay.pk})
+        self.assertEqual(self.student.fee_payments.filter(voided=True).count(), 1)
+        self.assertIn("Partial", self.client.get(reverse("panel_fees")).content.decode())
+
+    def test_marks_are_validated_and_shown_only_when_published(self):
+        from exams.models import Mark
+        self.client.force_login(self.adm)
+        url = reverse("panel_marks", args=[self.test.pk])
+        bad = self.client.post(url, {f"score_{self.student.pk}": "80"})
+        self.assertEqual(bad.status_code, 200)
+        self.assertFalse(Mark.objects.exists())
+        self.client.post(url, {f"score_{self.student.pk}": "40"})
+        self.assertEqual(Mark.objects.get().score, 40)
+        self.client.force_login(self.student)
+        self.assertNotIn("Monthly 1", self.client.get(reverse("exam_profile")).content.decode())
+        self.client.force_login(self.adm)
+        self.client.post(url, {"do": "publish"})
+        self.client.force_login(self.student)
+        html = self.client.get(reverse("exam_profile")).content.decode()
+        self.assertIn("Monthly 1", html)
+        self.assertNotIn("৳500", html)     # the fee never reaches the student's profile
+        self.assertNotIn("৳৫০০", html)

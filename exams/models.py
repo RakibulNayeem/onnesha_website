@@ -2,6 +2,7 @@ import re
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
+from django.core.validators import MinValueValidator
 from django.db import models
 from django.utils import timezone
 
@@ -316,3 +317,72 @@ class Friendship(models.Model):
 
     def __str__(self):
         return f"{self.from_user} -> {self.to_user} ({self.status})"
+
+
+# ---- fees and marks: entered by admins in the panel -------------------------------------------
+# Fees are private to staff (Admin and above): no student-facing view or template may read them.
+class FeeAccount(models.Model):
+    """What a student owes each month for classes (separate from the Premium subscription)."""
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="fee_account")
+    monthly_fee = models.PositiveIntegerField("monthly fee (৳)", default=0, help_text="0 means no fee is charged.")
+    start_month = models.DateField("first month charged", help_text="Fees count from this month.")
+    note = models.CharField(max_length=200, blank=True, help_text="E.g. a waiver or a sibling discount.")
+
+    def __str__(self):
+        return f"{self.user}: ৳{self.monthly_fee}/month"
+
+
+class FeePayment(models.Model):
+    """One payment received for one month. Never deleted: a mistake is voided so the history stays."""
+    METHODS = [("cash", "Cash"), ("bkash", "bKash"), ("nagad", "Nagad"), ("rocket", "Rocket"), ("bank", "Bank")]
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="fee_payments")
+    month = models.DateField(help_text="Always the 1st of the month this payment covers.")
+    amount = models.PositiveIntegerField(validators=[MinValueValidator(1)])
+    paid_on = models.DateField(default=timezone.localdate)
+    method = models.CharField(max_length=10, choices=METHODS, default="cash")
+    reference = models.CharField("transaction / receipt no.", max_length=40, blank=True)
+    note = models.CharField(max_length=200, blank=True)
+    recorded_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+")
+    voided = models.BooleanField(default=False)
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-month", "-created"]
+        indexes = [models.Index(fields=["month", "voided"])]
+
+    def __str__(self):
+        return f"{self.user} {self.month:%b %Y} ৳{self.amount}"
+
+
+class Assessment(models.Model):
+    """A class test or exam that an admin enters marks for."""
+    name = models.CharField(max_length=120)
+    subject = models.CharField(max_length=100, blank=True)
+    date = models.DateField(default=timezone.localdate)
+    total = models.PositiveIntegerField("total marks", default=100)
+    pass_marks = models.PositiveIntegerField(null=True, blank=True)
+    level = models.CharField("class", max_length=6, blank=True, choices=Profile.LEVELS,
+                             help_text="Only students of this class are listed for entry. Empty: all students.")
+    batch_year = models.PositiveSmallIntegerField(null=True, blank=True)
+    published = models.BooleanField(default=False, help_text="Students see marks only after you publish.")
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-date", "-pk"]
+
+    def __str__(self):
+        return f"{self.name} ({self.date})"
+
+
+class Mark(models.Model):
+    assessment = models.ForeignKey(Assessment, on_delete=models.CASCADE, related_name="marks")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="marks")
+    score = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True)
+    absent = models.BooleanField(default=False)
+    remark = models.CharField(max_length=200, blank=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["assessment", "user"], name="one_mark_per_student")]
+
+    def __str__(self):
+        return f"{self.user} {self.assessment}: {'absent' if self.absent else self.score}"

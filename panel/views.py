@@ -6,17 +6,18 @@ from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.views import redirect_to_login
 from django.core.paginator import Paginator
-from django.db.models import Count, Exists, OuterRef, ProtectedError, Q
+from django.db import transaction
+from django.db.models import Count, Exists, OuterRef, ProtectedError, Q, Sum
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 
 from exams import roles
-from exams import plans
-from exams.models import Chapter, Exam, PremiumPlan, Question, PaymentProof, Source, Subject, Subscription, Track
+from exams import fees, plans
+from exams.models import Assessment, Chapter, Exam, FeeAccount, FeePayment, Mark, PremiumPlan, Question, PaymentProof, Source, Subject, Subscription, Track
 
-from .forms import CONTENT, PremiumPlanForm, QuestionForm, UserForm, content_form
+from .forms import CONTENT, AssessmentForm, FeeAccountForm, FeePaymentForm, PremiumPlanForm, QuestionForm, UserForm, content_form
 
 User = get_user_model()
 ROLE_NAMES = {None: "Student", roles.TEACHER: "Teacher", roles.MODERATOR: "Moderator", roles.ADMIN: "Admin", "superuser": "Superuser"}
@@ -335,3 +336,186 @@ def payment_proof(request, pk):
     resp["X-Content-Type-Options"] = "nosniff"
     resp["Content-Security-Policy"] = "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'"
     return resp
+
+
+# ---------------------------------------------------------------- fees and marks (Admin and above)
+def plain_students():
+    return User.objects.filter(is_superuser=False, is_staff=False, groups__isnull=True)
+
+
+def one_student(pk):
+    return get_object_or_404(plain_students(), pk=pk)
+
+
+def _name(u):
+    return u.get_full_name() or u.username
+
+
+LEVEL_SHORT = {"c6": "Class 6", "c7": "Class 7", "c8": "Class 8", "ssc": "SSC", "dakhil": "Dakhil", "hsc": "HSC", "alim": "Alim"}
+
+
+def batch_label(level, year):
+    """'SSC 29' for the SSC batch of 2029; blank when the student has not set a class."""
+    if not level:
+        return ""
+    return f"{LEVEL_SHORT[level]} {year % 100:02d}" if year else LEVEL_SHORT[level]
+
+
+def _prof(u):
+    return getattr(u, "profile", None)
+
+
+def batch_of(u):
+    p = _prof(u)
+    return batch_label(p.level, p.batch_year) if p else ""
+
+
+@panel_view(roles.can_manage_users)
+def student_detail(request, pk):
+    """One student's fee plan, month-by-month payments and published marks. Fees are shown nowhere else."""
+    u = one_student(pk)
+    account = FeeAccount.objects.filter(user=u).first()
+    do = request.POST.get("do") if request.method == "POST" else None
+    plan_form = FeeAccountForm(request.POST if do == "plan" else None, instance=account,
+                               initial={} if account else {"start_month": fees.first_of(timezone.localdate())})
+    ledger = fees.ledger(account, u) if account else []
+    first_open = next((r for r in reversed(ledger) if r["left"]), None)
+    pay_initial = {"month": first_open["month"] if first_open else fees.first_of(timezone.localdate()),
+                   "amount": first_open["left"] if first_open else (account.monthly_fee if account else None)}
+    pay_form = FeePaymentForm(request.POST if do == "pay" else None, initial=pay_initial)
+    if do == "plan" and plan_form.is_valid():
+        acct = plan_form.save(commit=False)
+        acct.user = u
+        acct.save()
+        messages.success(request, "Fee plan saved.")
+        return redirect("panel_student", pk=u.pk)
+    if do == "pay" and account and pay_form.is_valid():
+        pay = pay_form.save(commit=False)
+        pay.user, pay.recorded_by = u, request.user
+        pay.save()
+        messages.success(request, f"Recorded ৳{pay.amount} for {pay.month:%B %Y}.")
+        return redirect("panel_student", pk=u.pk)
+    if do == "void":
+        pay = get_object_or_404(FeePayment, pk=request.POST.get("id"), user=u)
+        pay.voided = not pay.voided
+        pay.save(update_fields=["voided"])
+        messages.info(request, "Payment voided." if pay.voided else "Payment restored.")
+        return redirect("panel_student", pk=u.pk)
+    marks = Mark.objects.filter(user=u).select_related("assessment").order_by("-assessment__date")
+    return render(request, "panel/student_detail.html", {
+        "nav": nav(request), "section": "students", "s": u, "name": _name(u), "batch": batch_of(u), "account": account, "plan_form": plan_form,
+        "pay_form": pay_form, "ledger": ledger, "owed": fees.owed(ledger), "labels": fees.LABELS,
+        "history": u.fee_payments.select_related("recorded_by")[:60], "marks": marks})
+
+
+def _batches():
+    """[(value, label)] for every class+year students have chosen, e.g. ('ssc-2029', 'SSC 29')."""
+    from exams.models import Profile
+    pairs = (Profile.objects.filter(user__in=plain_students()).exclude(level="").values_list("level", "batch_year").distinct())
+    return sorted(((f"{lv}-{yr or ''}", batch_label(lv, yr)) for lv, yr in pairs), key=lambda x: x[1])
+
+
+@panel_view(roles.can_manage_users)
+def fee_dues(request):
+    """Who has paid, part-paid or not paid for one month."""
+    month = fees.parse_month(request.GET.get("month"), fees.first_of(timezone.localdate()))
+    want, q = request.GET.get("status", ""), request.GET.get("q", "").strip()
+    accts = (FeeAccount.objects.filter(monthly_fee__gt=0, start_month__lte=month, user__in=plain_students())
+             .select_related("user", "user__profile").order_by("user__username"))
+    batch = request.GET.get("batch", "")
+    if "-" in batch:
+        lv, _, yr = batch.partition("-")
+        accts = accts.filter(user__profile__level=lv, user__profile__batch_year=int(yr) if yr.isdigit() else None)
+    if q:
+        accts = accts.filter(Q(user__username__icontains=q) | Q(user__first_name__icontains=q) | Q(user__last_name__icontains=q))
+    got = dict(FeePayment.objects.filter(month=month, voided=False).values_list("user").annotate(s=Sum("amount")))
+    rows, totals = [], {"fee": 0, "paid": 0}
+    for a in accts:
+        paid = got.get(a.user_id, 0)
+        st = fees.status(a.monthly_fee, paid, month)
+        totals["fee"] += a.monthly_fee
+        totals["paid"] += min(paid, a.monthly_fee)
+        if not want or want == st:
+            rows.append({"a": a, "u": a.user, "name": _name(a.user), "batch": batch_of(a.user), "paid": paid, "left": max(a.monthly_fee - paid, 0), "status": st})
+    counts = {k: sum(1 for r in rows if r["status"] == k) for k in fees.LABELS}
+    return render(request, "panel/fees.html", {"nav": nav(request), "section": "fees", "rows": rows, "month": month, "q": q, "want": want,
+                                                "totals": totals, "left": totals["fee"] - totals["paid"], "batch": batch, "batches": _batches(), "labels": fees.LABELS, "counts": counts,
+                                                "prev": fees.parse_month(f"{month.year - (month.month == 1)}-{(month.month - 2) % 12 + 1}"),
+                                                "next": fees.next_month(month)})
+
+
+@panel_view(roles.can_manage_users)
+def assessments(request):
+    return render(request, "panel/assessments.html", {"nav": nav(request), "section": "marks", "rows": Assessment.objects.annotate(
+        entered=Count("marks", filter=Q(marks__score__isnull=False) | Q(marks__absent=True)))})
+
+
+@panel_view(roles.can_manage_users)
+def assessment_edit(request, pk=None):
+    obj = get_object_or_404(Assessment, pk=pk) if pk else None
+    if obj and request.method == "POST" and request.POST.get("do") == "delete":
+        obj.delete()
+        messages.info(request, f"{obj.name} and its marks were deleted.")
+        return redirect("panel_assessments")
+    form = AssessmentForm(request.POST or None, instance=obj)
+    if request.method == "POST" and form.is_valid():
+        obj = form.save()
+        messages.success(request, "Saved.")
+        return redirect("panel_marks", pk=obj.pk)
+    return render(request, "panel/assessment_form.html", {"nav": nav(request), "section": "marks", "form": form, "obj": obj})
+
+
+def _marks_roster(a):
+    qs = plain_students().select_related("profile").order_by("first_name", "username")
+    if a.level:
+        qs = qs.filter(profile__level=a.level)
+    if a.batch_year:
+        qs = qs.filter(profile__batch_year=a.batch_year)
+    return qs
+
+
+@panel_view(roles.can_manage_users)
+def marks_entry(request, pk):
+    """Type every student's marks for one assessment and save once. Nothing is saved if any row is invalid."""
+    from decimal import Decimal, InvalidOperation
+    a = get_object_or_404(Assessment, pk=pk)
+    students = list(_marks_roster(a))
+    existing = {m.user_id: m for m in a.marks.all()}
+    posted, errors = {}, []
+    if request.method == "POST":
+        if request.POST.get("do") in ("publish", "unpublish"):
+            a.published = request.POST["do"] == "publish"
+            a.save(update_fields=["published"])
+            messages.success(request, "Published: students can now see these marks." if a.published else "Unpublished: hidden from students.")
+            return redirect("panel_marks", pk=a.pk)
+        clean = {}
+        for s in students:
+            raw, absent, remark = (request.POST.get(f"score_{s.pk}", "").strip(), bool(request.POST.get(f"absent_{s.pk}")),
+                                   request.POST.get(f"remark_{s.pk}", "").strip()[:200])
+            posted[s.pk] = {"score": raw, "absent": absent, "remark": remark}
+            score = None
+            if raw and not absent:
+                try:
+                    score = Decimal(raw).quantize(Decimal("0.01"))
+                except InvalidOperation:
+                    score = None
+                if score is None or not (0 <= score <= a.total):
+                    errors.append(f"{_name(s)}: enter a number from 0 to {a.total}.")
+                    continue
+            clean[s.pk] = (score, absent, remark)
+        if not errors:
+            with transaction.atomic():
+                for uid, (score, absent, remark) in clean.items():
+                    if score is None and not absent and not remark:
+                        a.marks.filter(user_id=uid).delete()
+                    else:
+                        Mark.objects.update_or_create(assessment=a, user_id=uid, defaults={"score": score, "absent": absent, "remark": remark})
+            messages.success(request, f"Marks saved for {len(clean)} students.")
+            return redirect("panel_marks", pk=a.pk)
+    rows = []
+    for s in students:
+        m = existing.get(s.pk)
+        v = posted.get(s.pk) or ({"score": "" if not m or m.score is None else f"{m.score:g}", "absent": m.absent, "remark": m.remark} if m else {"score": "", "absent": False, "remark": ""})
+        rows.append({"u": s, "name": _name(s), "batch": batch_of(s), **v})
+    return render(request, "panel/marks_entry.html", {"nav": nav(request), "section": "marks", "a": a, "rows": rows, "errors": errors,
+                                                      "entered": sum(1 for m in existing.values() if m.score is not None or m.absent)})

@@ -1,0 +1,12 @@
+{% extends "panel/base.html" %}{% block title %}{% if obj %}Edit test{% else %}New test{% endif %}{% endblock %}
+{% block body %}
+<header class="phead"><div><div class="crumbs"><a href="{% url 'panel_assessments' %}">Marks</a></div><h1>{% if obj %}Edit {{ obj.name }}{% else %}New test{% endif %}</h1></div></header>
+<form method="post" class="pcard narrow" autocomplete="off">{% csrf_token %}{% if form.non_field_errors %}<div class="perr">{{ form.non_field_errors }}</div>{% endif %}
+  {% include "panel/_field.html" with f=form.name %}
+  <div class="prow2">{% include "panel/_field.html" with f=form.subject %}{% include "panel/_field.html" with f=form.date %}</div>
+  <div class="prow2">{% include "panel/_field.html" with f=form.total %}{% include "panel/_field.html" with f=form.pass_marks %}</div>
+  <div class="prow2">{% include "panel/_field.html" with f=form.level %}{% include "panel/_field.html" with f=form.batch_year %}</div>
+  <label class="pcheck"><input type="checkbox" name="published" {% if form.published.value %}checked{% endif %}> {{ form.published.label }}</label><small class="hint">{{ form.published.help_text }}</small>
+  <div class="pbtns"><button class="btn pri">Save</button></div></form>
+{% if obj %}<form method="post" class="pdel">{% csrf_token %}<input type="hidden" name="do" value="delete"><button class="btn danger" onclick="return confirm('Delete this test and every mark entered for it?')">Delete test</button></form>{% endif %}
+{% endblock %}

@@ -629,4 +629,10 @@ EN = {
     'আরও কোর্স': 'More courses',
     'ইঞ্জিনিয়ারিং ও বিশ্ববিদ্যালয় ভর্তি কোর্সে পাঠদানে অভিজ্ঞ': 'Experienced in teaching engineering and university admission courses',
     'নবম–দ্বাদশ শ্রেণির পাঠদানে অভিজ্ঞ': 'Experienced in teaching Class 9–12',
+    'আমার নম্বর': 'My marks',
+    'গড়': 'Average',
+    'পরীক্ষা': 'Test',
+    'নম্বর': 'Marks',
+    'অনুপস্থিত': 'Absent',
+    'অনুত্তীর্ণ': 'Not passed',
 }

@@ -24,6 +24,11 @@
     <div class="paper" style="margin-bottom:1rem"><h3 style="margin-bottom:.4rem">{% t "আমার প্ল্যান" %}</h3>
       {% if is_premium %}<p class="muted">{% t "প্রিমিয়াম চালু আছে" %}{% if premium_until %} — {% t "মেয়াদ শেষ" %}: <b>{{ premium_until|date:"j M Y" }}</b>{% endif %}</p>
       {% else %}<p class="muted">{% t "ফ্রি প্ল্যান" %} · {% t "এই সপ্তাহে বাকি পরীক্ষা" %}: <b>{{ exams_left|bn }}</b></p><a class="btn pri" href="{% url 'exam_premium' %}">{% t "প্রিমিয়াম নাও" %} — ৳{{ price|bn }} / {% t "১ বছর" %}</a>{% endif %}</div>
+    {% if marks.rows %}<div class="paper" style="margin-bottom:1rem"><h3 style="margin-bottom:.6rem">{% t "আমার নম্বর" %}{% if marks.average is not None %} <span class="tag hl">{% t "গড়" %} {{ marks.average|bn }}%</span>{% endif %}</h3>
+      <div style="overflow:auto"><table class="tbl" style="width:100%"><thead><tr><th style="text-align:left">{% t "পরীক্ষা" %}</th><th>{% t "নম্বর" %}</th><th>%</th></tr></thead><tbody>
+      {% for r in marks.rows %}<tr><td>{{ r.assessment.name }}<br><small class="muted">{% if r.assessment.subject %}{{ r.assessment.subject }} · {% endif %}{{ r.assessment.date|date:"j M Y" }}{% if r.remark %} · {{ r.remark }}{% endif %}</small></td>
+        <td style="text-align:center">{% if r.absent %}{% t "অনুপস্থিত" %}{% elif r.score is not None %}{{ r.score|floatformat:"-2" }} / {{ r.assessment.total }}{% else %}—{% endif %}</td>
+        <td style="text-align:center">{% if r.pct is not None %}<b>{{ r.pct|bn }}%</b>{% if r.passed is False %} <small class="muted">({% t "অনুত্তীর্ণ" %})</small>{% endif %}{% else %}—{% endif %}</td></tr>{% endfor %}</tbody></table></div></div>{% endif %}
     {% if can_panel %}
     <div class="paper"><h3 style="margin-bottom:.4rem">{% t "অ্যাডমিন প্যানেল" %}</h3>
       <p class="muted" style="margin-bottom:.8rem">{% t "আপনার ভূমিকা" %}: <b>{{ role }}</b></p>
