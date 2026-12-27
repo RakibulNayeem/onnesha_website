@@ -167,8 +167,11 @@ def subject_detail(request, pk):
                 # Maths creative questions have three parts (ক, গ, ঘ), so only the other subjects get a খ pill.
                 has_kha = any(len(parts) >= 4 for parts in subject.questions.filter(
                     qtype=Question.CQ, status=Question.APPROVED, reserved=False).values_list("parts", flat=True))
-                for i, label in enumerate(("ক (জ্ঞানমূলক)", "খ (অনুধাবন)")[:2 if has_kha else 1]):
-                    types.append({**types[-1 - i], "type": f"cq{i}", "qtype": "cq", "part": i, "label": tr(label)})
+                by_part = _paper_rows(subject, t, positional=True)
+                part_tabs = [(k, labels[k], by_part[k]) for k in SUBJECT_TABS if by_part.get(k)]
+                n = sum(r["n"] for r in by_part.get("chapter", []))
+                for i, label in enumerate(("ক (জ্ঞানমূলক)", "খ (অনুধাবন)")[:(2 if has_kha else 1) if part_tabs or n else 0]):
+                    types.append({"type": f"cq{i}", "qtype": "cq", "part": i, "label": tr(label), "n": n, "tabs": part_tabs})
     want = request.GET.get("type")
     for t in types:
         t.setdefault("qtype", t["type"])
@@ -206,6 +209,8 @@ def practice(request):
         scope = scope.filter(chapter_id__in=chapter_ids)
     if source_id.isdigit():
         scope = scope.filter(source_id=source_id)
+    if part is not None:
+        scope = scope.filter(**{POSITIONAL: True})
     locked = 0
     if not plans.is_premium(request.user):     # Free: a fixed 100 per subject and type; the rest need Premium
         full = scope.filter(qtype=kind).count()
@@ -269,14 +274,20 @@ def _can_start(request):
 SUBJECT_TABS = ("chapter", "school", "madrasa", "board")
 
 
-def _paper_rows(subject, qtype):
+# A creative question whose parts are only গ / ঘ names them in part["label"]. Without a label a part's letter is its
+# position (ক, খ, …), so only those questions belong in ক / খ practice.
+POSITIONAL = "parts__0__label__isnull"
+
+
+def _paper_rows(subject, qtype, positional=False):
     """For one subject and question type: {tab: [rows]} for chapterwise / school / madrasa / board.
     A row is something the student can practise or take as a test."""
-    open_ = Q(questions__status=Question.APPROVED, questions__qtype=qtype, questions__reserved=False)
+    extra = {f"questions__{POSITIONAL}": True} if positional else {}
+    open_ = Q(questions__status=Question.APPROVED, questions__qtype=qtype, questions__reserved=False, **extra)
     out = {"chapter": [{"name": c.name, "n": c.n, "key": "chapter", "id": c.pk, "no": c.order}
                        for c in subject.chapters.annotate(n=Count("questions", filter=open_)).order_by("order", "name") if c.n]}   # aggregates drop Meta.ordering: keep NCTB book order
     src = Q(questions__subject=subject, questions__status=Question.APPROVED, questions__qtype=qtype,
-            questions__reserved=False)
+            questions__reserved=False, **extra)
     for x in Source.objects.filter(kind__in=SUBJECT_TABS).annotate(n=Count("questions", filter=src)
                                                                   ).order_by("-year", "name"):
         if x.n:

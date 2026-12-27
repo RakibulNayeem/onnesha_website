@@ -150,6 +150,40 @@ class MixedSelection(TestCase):
         self.assertEqual(texts, {"Q1", "Q3", "Q4"})  # A limited to a1, B whole
 
 
+class LabelledCreativeParts(TestCase):
+    """Creative questions with only গ / ঘ parts show those letters and stay out of ক practice."""
+
+    def test_letters_and_ka_practice(self):
+        t = Track.objects.create(name="T", slug="t")
+        subj = Subject.objects.create(track=t, name="S")
+        ch = Chapter.objects.create(subject=subj, name="c")
+        for text, parts in (("FULL", [{"q": "define", "marks": 1, "answer": ""}]),
+                            ("LATE", [{"label": "গ", "q": "apply", "marks": 3, "answer": ""}])):
+            Question.objects.create(subject=subj, chapter=ch, qtype="cq", text=text, parts=parts, status="approved")
+        self.client.force_login(User.objects.create_user("m", "m@x.com", "pw12345!"))
+        url = reverse("exam_practice")
+
+        r = self.client.get(url, {"subject": subj.pk, "type": "cq"})
+        self.assertEqual({q.text for q in r.context["page"]}, {"FULL", "LATE"})
+        self.assertContains(r, '<b class="cql">গ</b>')
+        self.assertContains(r, '<b class="cql">a</b>')
+
+        r = self.client.get(url, {"subject": subj.pk, "type": "cq", "part": "0"})
+        self.assertEqual([q.text for q in r.context["page"]], ["FULL"])
+
+        tabs = {x["type"]: x for x in self.client.get(reverse("exam_subject", args=[subj.pk])).context["types"]}
+        self.assertEqual((tabs["cq"]["n"], tabs["cq0"]["n"]), (2, 1))
+
+    def test_panel_edit_keeps_the_letter(self):
+        from panel.forms import QuestionForm
+        t = Track.objects.create(name="T", slug="t")
+        subj = Subject.objects.create(track=t, name="S")
+        q = Question.objects.create(subject=subj, qtype="cq", text="x", parts=[{"label": "ঘ", "q": "why", "marks": 4, "answer": ""}])
+        form = QuestionForm({"qtype": "cq", "subject": subj.pk, "text": "x", "p1_q": "why not", "p1_marks": "4"}, instance=q)
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.parts, [{"label": "ঘ", "q": "why not", "marks": 4, "answer": ""}])
+
+
 class Roles(TestCase):
     """Teacher writes (own, drafts only) -> Moderator approves -> Admin manages users -> Superuser owns."""
     def setUp(self):

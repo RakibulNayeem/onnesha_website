@@ -51,7 +51,11 @@ class QuestionForm(forms.ModelForm):
             for i in PARTS if d["qtype"] == Question.CQ else ():
                 q = (d.get(f"p{i}_q") or "").strip()
                 if q:
-                    self.parts.append({"q": q, "marks": d.get(f"p{i}_marks") or 0, "answer": (d.get(f"p{i}_answer") or "").strip()})
+                    part = {"q": q, "marks": d.get(f"p{i}_marks") or 0, "answer": (d.get(f"p{i}_answer") or "").strip()}
+                    old = self.instance.parts or []
+                    if i <= len(old) and old[i - 1].get("label"):     # keep a গ / ঘ letter through edits
+                        part["label"] = old[i - 1]["label"]
+                    self.parts.append(part)
             for k in ("option_a", "option_b", "option_c", "option_d", "correct"):
                 d[k] = ""
         else:
