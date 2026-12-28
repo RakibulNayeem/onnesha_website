@@ -28,11 +28,19 @@ class Track(models.Model):
     kind = models.CharField(max_length=10, choices=KINDS, default="academic")
     order = models.PositiveSmallIntegerField(default=0)
 
+    # Top-to-bottom position of the known tracks; the importers create tracks without an order.
+    DEFAULT_ORDER = {"hsc": 1, "ssc": 2, "c8": 3, "c7": 4, "c6": 5, "admission": 6, "job": 7}
+
     class Meta:
         ordering = ["order", "name"]
 
     def __str__(self):
         return self.name
+
+    def save(self, *args, **kwargs):
+        if not self.order:
+            self.order = self.DEFAULT_ORDER.get(self.slug, 0)
+        super().save(*args, **kwargs)
 
 
 class Subject(models.Model):
