@@ -91,6 +91,11 @@ def _spread(ids, k):
     return [pk for i, pk in enumerate(ids) if (i + 1) * k // m > i * k // m] if k > 0 else []
 
 
+# Whole papers kept for model tests: every question stays held back, outside the 40% balancing.
+MODEL_TEST_ONLY = ["অন্বেষা মডেল টেস্ট ২০২৭ — রসায়ন পূর্ণ সিলেবাস"] + [
+    "নিউটন স্পেশাল মডেল টেস্ট ২০২৭ — " + f"{n:02d}".translate(str.maketrans("0123456789", "০১২৩৪৫৬৭৮৯")) for n in range(1, 33)]
+
+
 def reserve_for_model_tests(subject_ids=None, Question=None):
     """Hold back exactly MODEL_TEST_SHARE (40%, rounded) of every chapter's approved questions, for each
     type (MCQ / CQ / SQ; numericals stay open): those appear only in model tests, never in the bank or practice. A chapter
@@ -101,6 +106,7 @@ def reserve_for_model_tests(subject_ids=None, Question=None):
     if Question is None:
         from .models import Question
     qs = Question.objects.filter(status="approved").exclude(qtype="num")   # numericals are never drawn into model tests
+    qs = qs.exclude(source__name__in=MODEL_TEST_ONLY)
     if subject_ids is not None:
         qs = qs.filter(subject_id__in=list(subject_ids))
     groups = {}
