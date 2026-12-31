@@ -4,7 +4,7 @@ from django.test import TestCase
 from django.utils import timezone
 from django.urls import reverse
 
-from .models import Chapter, Exam, Profile, Question, Source, Subject, Track
+from .models import Chapter, Exam, Figure, Profile, Question, Source, Subject, Track
 
 User = get_user_model()
 
@@ -1012,3 +1012,34 @@ class PanelStudents(TestCase):
         self.assertFalse(plans.is_premium(stu))
         self.client.post(reverse("panel_students"), {"id": boss.pk, "do": "grant", "days": "30"})
         self.assertEqual(boss.subscriptions.count(), 0)
+
+
+class QuestionPictures(TestCase):
+    def setUp(self):
+        track = Track.objects.create(name="SSC", slug="ssc", kind="ssc")
+        self.subj = Subject.objects.create(track=track, name="Biology")
+        self.fig = Figure.objects.create(data=b"\xff\xd8picture", content_type="image/jpeg", digest="d1")
+        self.q = mcq(self.subj, 1)
+        self.q.figure = self.fig
+        self.q.save()
+        self.url = reverse("exam_figure", args=[self.fig.pk])
+        self.user = User.objects.create_user("pic", "p@x.com", "pw12345!")
+
+    def test_picture_is_served_and_cacheable(self):
+        r = self.client.get(self.url)
+        self.assertEqual((r.status_code, r["Content-Type"], r.content), (200, "image/jpeg", b"\xff\xd8picture"))
+        self.assertIn("immutable", r["Cache-Control"])
+        self.assertEqual(self.client.get(reverse("exam_figure", args=[self.fig.pk + 1])).status_code, 404)
+
+    def test_picture_shows_in_practice_exam_and_result(self):
+        self.client.force_login(self.user)
+        self.assertContains(self.client.get(reverse("exam_practice") + f"?subject={self.subj.id}"), self.url)
+        exam = Exam.objects.create(user=self.user, title="T", duration_minutes=10)
+        exam.items.create(question=self.q, order=1)
+        self.assertContains(self.client.get(reverse("exam_take", args=[exam.pk])), self.url)
+        exam.submit({})
+        self.assertContains(self.client.get(reverse("exam_result", args=[exam.pk])), self.url)
+
+    def test_home_card_skips_picture_questions(self):
+        self.assertEqual(self.client.get(reverse("exam_quick")).json(), {"empty": True})
+

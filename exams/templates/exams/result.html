@@ -19,6 +19,7 @@
   <div class="paper qcard rv" data-s="{% if not it.chosen %}skip{% elif it.is_correct %}ok{% else %}wrong{% endif %}">
     {% with tag=it.question.exam_tag %}{% if tag %}<div class="qmeta"><span class="tag">{{ tag }}</span></div>{% endif %}{% endwith %}
     <div class="qtext"><span class="qno">{{ forloop.counter|bn }}.</span> {{ it.question.text|linebreaksbr }}</div>
+    {% include "exams/_figure.html" with figure_id=it.question.figure_id %}
     {% for k, v in it.question.options %}<div class="opt {% if k == it.question.correct %}right{% elif k == it.chosen %}wrong{% endif %}" style="cursor:default"><span class="bub">{{ k|bnletter }}</span><span>{{ v }}</span>
       {% if k == it.chosen %}<span class="tag" style="margin-left:auto">{% t "তোমার উত্তর" %}</span>{% endif %}</div>{% endfor %}
     {% if not it.chosen %}<span class="tag red">{% t "উত্তর দাওনি" %}</span>{% endif %}

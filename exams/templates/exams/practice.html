@@ -18,6 +18,7 @@
   <div class="paper qcard{% if q.qtype == 'mcq' %} pq{% endif %}" data-correct="{{ q.correct }}">
     <div class="qmeta"><span class="tag hl">{{ q.subject.name }}</span>{% if q.chapter %}<span class="tag">{{ q.chapter.name }}</span>{% endif %}{% if q.exam_tag %}<span class="tag">{{ q.exam_tag }}</span>{% endif %}</div>
     <div class="qtext"><span class="qno">{{ page.start_index|add:forloop.counter0|bn }}.</span> {{ q.text|linebreaksbr }}</div>
+    {% include "exams/_figure.html" with figure_id=q.figure_id %}
     {% if q.qtype == 'mcq' %}    {% for k, v in q.options %}<button type="button" class="opt" data-k="{{ k }}"><span class="bub">{{ k|bnletter }}</span><span>{{ v }}</span></button>{% endfor %}
     <div class="note" hidden><b>{% t "সঠিক উত্তর" %}: {{ q.correct|bnletter }}</b>{% if q.explanation %} — {{ q.explanation|linebreaksbr }}{% endif %}</div>
     {% else %}{% if q.qtype == 'sq' or q.qtype == 'num' %}<details class="faq"><summary><span>{% t "সমাধান দেখো" %}</span></summary><p>{{ q.explanation|default:"মডেল উত্তর শীঘ্রই যোগ হবে।"|linebreaksbr }}</p></details>{% endif %}

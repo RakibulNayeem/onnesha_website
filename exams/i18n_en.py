@@ -635,4 +635,5 @@ EN = {
     'নম্বর': 'Marks',
     'অনুপস্থিত': 'Absent',
     'অনুত্তীর্ণ': 'Not passed',
+    'প্রশ্নের চিত্র': 'Question picture',
 }

@@ -85,6 +85,17 @@ class Source(models.Model):
         return self.name
 
 
+class Figure(models.Model):
+    """The picture a question refers to. Kept in the database because the web host's disk is temporary,
+    in its own table so that question lists never load the bytes; questions on one diagram share a row."""
+    data = models.BinaryField()
+    content_type = models.CharField(max_length=30)
+    digest = models.CharField(max_length=64, unique=True, help_text="SHA-256 of the file.")
+
+    def __str__(self):
+        return f"Picture {self.pk}"
+
+
 class Question(models.Model):
     MCQ, CQ, SQ, NUM = "mcq", "cq", "sq", "num"
     TYPES = [(MCQ, "MCQ"), (CQ, "CQ"), (SQ, "SQ"), (NUM, "Numerical")]
@@ -105,6 +116,7 @@ class Question(models.Model):
     correct = models.CharField(max_length=1, blank=True,
                                choices=[(k, k.upper()) for k in OPTION_KEYS])
     explanation = models.TextField(blank=True)
+    figure = models.ForeignKey(Figure, null=True, blank=True, on_delete=models.PROTECT, related_name="questions")
     refs = models.CharField("exam references", max_length=200, blank=True,
                             help_text="Where it appeared, as printed in the book, e.g. ঢা. বো.'২৩; ব. বো.'২২")
     # CQ only: [{"q": "...", "marks": 1, "answer": "..."}, ...]

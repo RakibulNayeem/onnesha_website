@@ -14,6 +14,7 @@
         <label><input type="radio" name="qtype" value="num" {% if form.qtype.value == 'num' %}checked{% endif %}><span><i class="bi bi-calculator"></i> Numerical</span></label>
       </div>
       {% include "panel/_field.html" with f=form.text %}
+      {% if obj.figure_id %}<div class="pfield"><img src="{% url 'exam_figure' obj.figure_id %}" alt="Question picture" style="max-width:100%;height:auto"></div>{% endif %}
       <div id="mcq">
         <div class="plabel">Options <small class="muted">— select the circle next to the correct one</small></div>
         <div class="popt"><input type="radio" name="correct" value="a" {% if form.correct.value == 'a' %}checked{% endif %} aria-label="a is correct"><b>ক</b>{{ form.option_a }}</div>

@@ -6,7 +6,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import redirect_to_login
 from django.core.paginator import Paginator
-from django.http import Http404, JsonResponse
+from django.http import HttpResponse, Http404, JsonResponse
 from django.db.models import Count, F, Q, Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -18,7 +18,7 @@ from .i18n import tr
 from . import activity, friends as fr, guardians, marks, plans
 from .forms import ExamForm, PaymentForm, ProfileForm
 User = get_user_model()
-from .models import Chapter, GuardianLink, Exam, ExamQuestion, Friendship, PaymentProof, Profile, Question, Source, Subject, Subscription, Track
+from .models import Chapter, GuardianLink, Exam, ExamQuestion, Figure, Friendship, PaymentProof, Profile, Question, Source, Subject, Subscription, Track
 
 MCQ_OK = Q(questions__status=Question.APPROVED, questions__qtype=Question.MCQ, questions__reserved=False)
 
@@ -80,7 +80,7 @@ def home(request):
         questions__status=Question.APPROVED))).filter(n__gt=0)
     return render(request, "exams/home.html", {
         "tracks": tracks, "sources": sources,
-        "hero_q": shown.filter(qtype=Question.MCQ).select_related("subject").order_by("?").first(),
+        "hero_q": shown.filter(qtype=Question.MCQ, figure=None).select_related("subject").order_by("?").first(),
         "n_questions": Question.objects.filter(status=Question.APPROVED).exclude(subject__track__slug__in=hidden).count(),
         "n_subjects": Subject.objects.exclude(track__slug__in=hidden).filter(MCQ_OK).distinct().count(),
         "n_banks": sources.count(),
@@ -91,9 +91,17 @@ def home(request):
         "demo_lb": [(tr("তানভীর"), 128), (tr("নুসরাত"), 121), (tr("রাফি"), 117), (tr("মেহেরুন"), 109)]})
 
 
+def figure(request, pk):
+    """A question's picture. The bytes behind an id never change, so browsers and the CDN may keep it."""
+    fig = get_object_or_404(Figure, pk=pk)
+    resp = HttpResponse(bytes(fig.data), content_type=fig.content_type)
+    resp["Cache-Control"] = "public, max-age=31536000, immutable"
+    return resp
+
+
 def quick_question(request):
     """One random approved MCQ as JSON, for the 'next question' button on the home card."""
-    qs = Question.objects.filter(status=Question.APPROVED, qtype=Question.MCQ, reserved=False).exclude(
+    qs = Question.objects.filter(status=Question.APPROVED, qtype=Question.MCQ, reserved=False, figure=None).exclude(
         subject__track__slug__in=_hidden_tracks(request))
     if not plans.is_premium(request.user):     # the home card only draws from the free questions
         qs = qs.filter(pk__in=plans.free_question_ids(Subject.objects.values("pk")))

@@ -5,6 +5,7 @@ from . import views
 urlpatterns = [
     path("", views.home, name="exam_home"),
     path("api/quick/", views.quick_question, name="exam_quick"),
+    path("figures/<int:pk>/", views.figure, name="exam_figure"),
     path("bank/", views.bank, name="exam_bank"),
     path("practice/", views.practice, name="exam_practice"),
     path("sources/<int:pk>/", views.source_detail, name="exam_source"),

@@ -13,6 +13,7 @@
         <div class="qmeta"><span class="qno">{% t "প্রশ্ন" %} {{ forloop.counter|bn }} / {{ items|length|bn }}</span>
           {% if it.question.chapter %}<span class="tag">{{ it.question.chapter.name }}</span>{% endif %}</div>
         <div class="qtext">{{ it.question.text|linebreaksbr }}</div>
+    {% include "exams/_figure.html" with figure_id=it.question.figure_id %}
         {% for k, v in it.question.options %}
           <label class="opt"><input type="radio" name="q{{ it.question_id }}" value="{{ k }}" hidden><span class="bub">{{ k|bnletter }}</span><span>{{ v }}</span></label>{% endfor %}
         <div style="margin-top:.8rem"><button type="button" class="btn link sm clear">{% t "উত্তর মুছো" %}</button> <button type="button" class="btn link sm flag"><i class="bi bi-flag"></i> {% t "পরে দেখব" %}</button></div>

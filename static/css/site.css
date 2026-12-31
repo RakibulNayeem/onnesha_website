@@ -146,6 +146,7 @@ details.faq summary:has(.mk){align-items:center;gap:.75rem}
 .qmeta{display:flex;flex-wrap:wrap;gap:.3rem;margin-bottom:.45rem}
 .qno{font-family:var(--serif);font-weight:800;color:var(--red)}
 .qtext{font-family:var(--serif);font-weight:600;font-size:1.02rem;line-height:1.6;margin-bottom:.6rem}
+.qfig{display:block;max-width:100%;max-height:340px;width:auto;height:auto;margin:0 auto .7rem;padding:.4rem;background:#fff;border:1px solid var(--line);border-radius:8px}
 .opt{display:flex;align-items:center;gap:.8rem;width:100%;text-align:left;font:inherit;color:var(--ink);
   background:transparent;border:0;border-bottom:1px solid var(--line);padding:.4rem .2rem;cursor:pointer;position:relative}
 .opt:last-of-type{border-bottom:0}
